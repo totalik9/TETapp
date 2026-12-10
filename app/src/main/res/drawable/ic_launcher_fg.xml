@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Lightning bolt icon in bright gold -->
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M61,20L32,57h19l-6,31l31,-38H57L61,20z" />
+    <!-- Subtle inner highlight -->
+    <path
+        android:fillColor="#FEF08A"
+        android:pathData="M58,28L39,53h15l-4,22l21,-26H56L58,28z" />
+</vector>
