@@ -4,7 +4,7 @@ val lessonsPart2 = listOf(
     // LESSON 9
     Lesson(
         id = "l09_mod2_power_resistors",
-        index = 9,
+        index = 12,
         moduleId = "mod2",
         moduleBadge = "Модул 2 · Част 4",
         title = "Работа, мощност, Джаул–Ленц и цветови код на резистори",
@@ -67,6 +67,12 @@ val lessonsPart2 = listOf(
             FormulaItem("A = U·I·t  |  P = U·I = I²·R = U²/R", "Електрическа работа и мощност", "J, W", "1 kWh = 3,6·10⁶ J"),
             FormulaItem("Q = I²·R·t  |  Q = c·m·ΔT", "Закон на Джаул–Ленц и нагряване", "J", "Вода: c = 4 186 J/(kg·K)")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.powerUI,
+            FormulaTrianglesCatalog.powerI2R,
+            FormulaTrianglesCatalog.powerU2R,
+            FormulaTrianglesCatalog.workPowerTime
+        ),
         examples = listOf(
             WorkedExample("2.6", "Бойлер — мощност, топлина и време", "P = 2 kW; U = 230 V; m = 50 kg вода; от 20 °C до 60 °C (ΔT = 40 K)", "R, I, t",
                 listOf(
@@ -117,7 +123,7 @@ val lessonsPart2 = listOf(
     // LESSON 10
     Lesson(
         id = "l10_mod3_electrolysis",
-        index = 10,
+        index = 13,
         moduleId = "mod3",
         moduleBadge = "Модул 3 · Част 1",
         title = "Ток в електролити, батерии и модерни акумулатори",
@@ -189,6 +195,11 @@ val lessonsPart2 = listOf(
             FormulaItem("m = k · I · t  |  k = M / (z · F)  |  Q₁ₘₒₗ = z · F", "Закони на Фарадей за електролизата", "g, C", "F = 96 485 C/mol; Ag⁺→z=1, Cu²⁺→z=2"),
             FormulaItem("t = C_Ah / I  |  A = U · C_Ah  |  1 Ah = 3 600 C", "Капацитет и енергия на акумулатор", "h, Wh, C")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.electrolysisMass,
+            FormulaTrianglesCatalog.batteryCapacity,
+            FormulaTrianglesCatalog.batteryEnergy
+        ),
         examples = listOf(
             WorkedExample("3.1", "Електролиза на мед", "I = 5 A; t = 1 h = 3 600 s; k = 3,29·10⁻⁴ g/C (за Cu²⁺)", "m = ?",
                 listOf("Формула: m = k · I · t = 3,29·10⁻⁴ · 5 · 3 600 = 5,92 g"),
@@ -220,7 +231,7 @@ val lessonsPart2 = listOf(
     // LESSON 11
     Lesson(
         id = "l11_mod3_gas_semiconductors",
-        index = 11,
+        index = 14,
         moduleId = "mod3",
         moduleBadge = "Модул 3 · Част 2",
         title = "Ток в газове, вакуум, диелектрици и полупроводници",
@@ -274,6 +285,9 @@ val lessonsPart2 = listOf(
         formulas = listOf(
             FormulaItem("R_LED = (U_захр − U_LED) / I_LED", "Токоограничаващ резистор за LED (Надграждане)", "Ω", "Типичен ток за 5 mm LED: 15–20 mA")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.ledResistor
+        ),
         problems = listOf(
             PracticeProblem("3.1", "A", "При електролиза на мед (k = 3,29·10⁻⁴ g/C) тече I = 2 A за 30 min. Колко мед се отлага?", "m = 3,29·10⁻⁴ · 2 · 1 800 ≈ 1,18 g"),
             PracticeProblem("3.2", "A", "Акумулатор 45 Ah се разрежда с ток 4,5 A. Колко часа ще работи?", "t = 45 / 4,5 = 10 h"),
@@ -303,7 +317,7 @@ val lessonsPart2 = listOf(
     // LESSON 12
     Lesson(
         id = "l12_mod4_magfield",
-        index = 12,
+        index = 15,
         moduleId = "mod4",
         moduleBadge = "Модул 4 · Част 1",
         title = "Магнитно поле, правило на дясната ръка и поток",
@@ -344,6 +358,10 @@ val lessonsPart2 = listOf(
             FormulaItem("Дълга бобина: H = (N/l)·I, B = μ₀·μᵣ·n·I", "Поле в соленоид", "A/m, T", "n = N/l (навивки на метър)"),
             FormulaItem("Φ = B · S · cos α  |  Ψ = N · Φ", "Магнитен поток и потокосцепление", "Wb (вебер)")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.magneticFlux,
+            FormulaTrianglesCatalog.fluxLinkage
+        ),
         examples = listOf(
             WorkedExample("4.1", "Поле около прав проводник и в бобина", "а) I = 10 A, r = 0,05 m; б) N = 1 000, l = 0,5 m, I = 2 A, μᵣ = 1", "B за двата случая",
                 listOf(
@@ -361,7 +379,7 @@ val lessonsPart2 = listOf(
     // LESSON 13
     Lesson(
         id = "l13_mod4_ampere_lorentz",
-        index = 13,
+        index = 16,
         moduleId = "mod4",
         moduleBadge = "Модул 4 · Част 2",
         title = "Сила на Ампер, Сила на Лоренц и Магнитни вериги",
@@ -416,6 +434,11 @@ val lessonsPart2 = listOf(
             FormulaItem("F_Лоренц = q · v · B · sin α", "Сила на Лоренц", "N", "За електрон q = 1,602·10⁻¹⁹ C"),
             FormulaItem("Fₘ = N·I  |  Rₘ = l/(μ₀·μᵣ·S)  |  Φ = Fₘ/Rₘ", "Закон на Ом за магнитна верига", "A, A/Wb, Wb")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.magneticOhm,
+            FormulaTrianglesCatalog.magnetomotiveForce,
+            FormulaTrianglesCatalog.ampereForce
+        ),
         examples = listOf(
             WorkedExample("4.2", "Магнитен поток и сила на Ампер", "B = 0,5 T; S = 100 cm² = 0,01 m²; α = 60° (за Φ); проводник I = 5 A, l = 0,2 m, α = 90° в B = 0,8 T", "Φ и F",
                 listOf("Поток: Φ = B · S · cos 60° = 0,5 · 0,01 · 0,5 = 0,0025 Wb = 2,5 mWb", "Сила на Ампер: F = 0,8 · 5 · 0,2 · sin 90° = 0,8 N"),
@@ -454,7 +477,7 @@ val lessonsPart2 = listOf(
     // LESSON 14
     Lesson(
         id = "l14_mod5_faraday",
-        index = 14,
+        index = 17,
         moduleId = "mod5",
         moduleBadge = "Модул 5 · Част 1",
         title = "Електромагнитна индукция — Фарадей, Ленц и Генератор",
@@ -519,6 +542,10 @@ val lessonsPart2 = listOf(
             FormulaItem("e = B · l · v · sin α", "Индукция в движещ се проводник", "V", "Правило на дясната ръка"),
             FormulaItem("Eₘ = N · B · S · ω  |  ω = 2π·n / 60", "Генератор за променлив ток", "V, rad/s", "E = Eₘ / √2")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.faradayInduction,
+            FormulaTrianglesCatalog.acRmsPeak
+        ),
         examples = listOf(
             WorkedExample("5.1", "Движещ се проводник и намотка", "а) B = 0,4 T, l = 0,5 m, v = 3 m/s, α = 90°; б) N = 100, ΔΦ = 0,002 Wb, Δt = 0,1 s", "e за двата случая",
                 listOf("Проводник: e = B·l·v·sin 90° = 0,4 · 0,5 · 3 · 1 = 0,6 V", "Намотка: |e| = N · ΔΦ / Δt = 100 · 0,002 / 0,1 = 2 V"),
@@ -540,7 +567,7 @@ val lessonsPart2 = listOf(
     // LESSON 15
     Lesson(
         id = "l15_mod5_transformer",
-        index = 15,
+        index = 18,
         moduleId = "mod5",
         moduleBadge = "Модул 5 · Част 2",
         title = "Самоиндукция, RL времеконстанта и Трансформатор",
@@ -590,6 +617,11 @@ val lessonsPart2 = listOf(
             FormulaItem("U₁/U₂ = N₁/N₂ = I₂/I₁ = k  |  U₁·I₁ ≈ U₂·I₂", "Идеален трансформатор", "V, A", "Работи само на AC!"),
             FormulaItem("τ = L / R", "RL времеконстанта (Надграждане)", "s", "Установен режим след 5·τ")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.selfInductance,
+            FormulaTrianglesCatalog.rlTimeConstant,
+            FormulaTrianglesCatalog.transformerRatio
+        ),
         examples = listOf(
             WorkedExample("5.2", "Генератор и самоиндукция", "а) N = 50, B = 0,2 T, S = 0,01 m², n = 1 500 об/min; б) L = 0,2 H, ΔI/Δt = 5 A/s, I = 3 A", "Eₘ, E; |e_L|, W",
                 listOf(
@@ -634,7 +666,7 @@ val lessonsPart2 = listOf(
     // LESSON 16
     Lesson(
         id = "l16_mod6_sine_rlc",
-        index = 16,
+        index = 19,
         moduleId = "mod6",
         moduleBadge = "Модул 6 · Част 1",
         title = "Еднофазен AC: Синусоида, RMS и елементи R, L, C",
@@ -676,6 +708,13 @@ val lessonsPart2 = listOf(
             FormulaItem("u = Uₘ·sin(ωt + ψ)  |  T = 1/f  |  ω = 2πf", "Синусоидална величина", "V, s, rad/s"),
             FormulaItem("U = Uₘ / √2  |  I = Iₘ / √2", "Ефективна (RMS) стойност", "V, A", "230·√2 ≈ 325 V"),
             FormulaItem("X_L = 2π·f·L  |  X_C = 1 / (2π·f·C)", "Реактивни съпротивления", "Ω", "При 50 Hz: 2πf ≈ 314,16")
+        ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.acRmsPeak,
+            FormulaTrianglesCatalog.frequencyPeriod,
+            FormulaTrianglesCatalog.angularFrequency,
+            FormulaTrianglesCatalog.inductiveReactance,
+            FormulaTrianglesCatalog.capacitiveReactance
         ),
         examples = listOf(
             WorkedExample("6.1", "Параметри на мрежата, X_L и X_C", "U = 230 V, f = 50 Hz; L = 0,1 H; C = 10 μF", "Uₘ, T, ω, X_L, X_C",

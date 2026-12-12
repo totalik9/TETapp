@@ -94,7 +94,7 @@ object CurriculumRepository {
     val allExams = listOf(diagnosticTest, examVariant1, examVariant2)
 
     val studyPlan12Weeks = listOf(
-        StudyWeekPlan(1, "Модул 0", "Език, единици, представки, IEC символи, калкулатор"),
+        StudyWeekPlan(1, "Въведение и Модул 0", "Атоми, молекули, проводници, всички величини (U, I, A, R, P…), IEC символи и триъгълници"),
         StudyWeekPlan(2, "Модул 1 (част 1)", "Заряд, Кулон, електрично поле, потенциал, напрежение"),
         StudyWeekPlan(3, "Модул 1 (част 2)", "Кондензатори, енергия, свързване, RC времеконстанта τ"),
         StudyWeekPlan(4, "Модул 2 (част 1)", "Ток, закон на Ом, проводник, температура, цветови код"),

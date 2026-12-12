@@ -55,6 +55,47 @@ data class QuizQuestion(
     val explanation: String
 )
 
+data class TriangleVar(
+    val symbol: String,
+    val name: String,
+    val unit: String,
+    val defaultVal: Double,
+    val minVal: Double = 0.5,
+    val maxVal: Double = 100.0,
+    val isConstant: Boolean = false
+)
+
+data class FormulaTriangleSpec(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val top: TriangleVar,
+    val bottomLeft: TriangleVar,
+    val bottomRight: TriangleVar,
+    val formulaTop: String,
+    val formulaBottomLeft: String,
+    val formulaBottomRight: String,
+    val unitCheckTop: String,
+    val unitCheckBottomLeft: String,
+    val unitCheckBottomRight: String,
+    val explainTop: String,
+    val explainBottomLeft: String,
+    val explainBottomRight: String,
+    val squareTop: Boolean = false,
+    val squareBottomLeft: Boolean = false
+)
+
+data class PythagoreanTriangleSpec(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val hyp: TriangleVar,
+    val adj: TriangleVar,
+    val opp: TriangleVar,
+    val cosFormula: String,
+    val tanFormula: String
+)
+
 data class Lesson(
     val id: String,
     val index: Int, // 1-based global order
@@ -68,6 +109,8 @@ data class Lesson(
     val visuals: List<GifVisual> = emptyList(),
     val sections: List<LessonSection>,
     val formulas: List<FormulaItem> = emptyList(),
+    val formulaTriangles: List<FormulaTriangleSpec> = emptyList(),
+    val pythagoreanTriangles: List<PythagoreanTriangleSpec> = emptyList(),
     val examples: List<WorkedExample> = emptyList(),
     val keyTakeaways: List<String> = emptyList(),
     val problems: List<PracticeProblem> = emptyList(),

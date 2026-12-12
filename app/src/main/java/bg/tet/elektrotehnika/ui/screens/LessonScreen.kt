@@ -76,7 +76,11 @@ import bg.tet.elektrotehnika.data.StudyProgressStore
 import bg.tet.elektrotehnika.data.WorkedExample
 import bg.tet.elektrotehnika.ui.components.AmpereForceSandboxCard
 import bg.tet.elektrotehnika.ui.components.AnimatedGifCard
+import bg.tet.elektrotehnika.ui.components.AtomsMoleculesSlideDeck
+import bg.tet.elektrotehnika.ui.components.ConductorsCurrentSlideDeck
+import bg.tet.elektrotehnika.ui.components.ElectricalValuesSlideDeck
 import bg.tet.elektrotehnika.ui.components.IecSymbolsGallery
+import bg.tet.elektrotehnika.ui.components.InteractiveFormulaTrianglesSection
 import bg.tet.elektrotehnika.ui.components.OhmPowerSandboxCard
 import bg.tet.elektrotehnika.ui.components.ProblemSchematicDiagram
 import bg.tet.elektrotehnika.ui.components.RlcResonanceSandboxCard
@@ -325,6 +329,19 @@ fun LessonScreen(
                 }
             }
 
+            // Interactive Slide Decks for the new Introduction Lessons (Atoms/Molecules, Conductors/Current, Every Value)
+            when (lesson.id) {
+                "l01b_intro_atoms" -> {
+                    item(key = "deck_atoms_molecules") { AtomsMoleculesSlideDeck() }
+                }
+                "l01c_intro_conductors" -> {
+                    item(key = "deck_conductors_current") { ConductorsCurrentSlideDeck() }
+                }
+                "l01d_intro_values" -> {
+                    item(key = "deck_electrical_values") { ElectricalValuesSlideDeck() }
+                }
+            }
+
             // Animated Colored GIF Diagrams!
             items(lesson.visuals, key = { "${lesson.id}_${it.assetFile}_${it.title}" }) { visual ->
                 AnimatedGifCard(visual = visual)
@@ -353,6 +370,16 @@ fun LessonScreen(
             // Theory Sections
             items(lesson.sections, key = { "${lesson.id}_${it.heading}" }) { sec ->
                 SectionCard(sec)
+            }
+
+            // Interactive Formula Triangles (appear in every formula lesson!)
+            if (lesson.formulaTriangles.isNotEmpty() || lesson.pythagoreanTriangles.isNotEmpty()) {
+                item(key = "formula_triangles_${lesson.id}") {
+                    InteractiveFormulaTrianglesSection(
+                        triangles = lesson.formulaTriangles,
+                        pythagoreanTriangles = lesson.pythagoreanTriangles
+                    )
+                }
             }
 
             // Formula Cards

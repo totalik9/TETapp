@@ -6,9 +6,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
 private fun TetAppRoot(store: StudyProgressStore) {
     val navController = rememberNavController()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedToolTab by rememberSaveable { mutableIntStateOf(0) }
 
     NavHost(navController = navController, startDestination = "main") {
         composable("main") {
@@ -82,7 +83,7 @@ private fun TetAppRoot(store: StudyProgressStore) {
                         NavigationBarItem(
                             selected = selectedTab == 3,
                             onClick = { selectedTab = 3 },
-                            icon = { Icon(Icons.Default.LibraryBooks, contentDescription = "Справочник") },
+                            icon = { Icon(Icons.AutoMirrored.Filled.LibraryBooks, contentDescription = "Справочник") },
                             label = { Text("Справочник") }
                         )
                     }
@@ -93,6 +94,10 @@ private fun TetAppRoot(store: StudyProgressStore) {
                         store = store,
                         onOpenLesson = { id -> navController.navigate("lesson/$id") },
                         onStartDiagnostic = { navController.navigate("exam/exam_diagnostic") },
+                        onOpenBuildSimulator = {
+                            selectedToolTab = 0
+                            selectedTab = 2
+                        },
                         modifier = Modifier.padding(innerPadding)
                     )
                     1 -> TestsHubScreen(
@@ -101,7 +106,13 @@ private fun TetAppRoot(store: StudyProgressStore) {
                         onOpenLesson = { id -> navController.navigate("lesson/$id") },
                         modifier = Modifier.padding(innerPadding)
                     )
-                    2 -> ToolsScreen(modifier = Modifier.padding(innerPadding))
+                    2 -> ToolsScreen(
+                        store = store,
+                        selectedTool = selectedToolTab,
+                        onSelectTool = { selectedToolTab = it },
+                        onOpenLesson = { id -> navController.navigate("lesson/$id") },
+                        modifier = Modifier.padding(innerPadding)
+                    )
                     else -> ReferenceScreen(store = store, modifier = Modifier.padding(innerPadding))
                 }
             }

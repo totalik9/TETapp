@@ -47,7 +47,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import bg.tet.elektrotehnika.data.FormulaTrianglesCatalog
+import bg.tet.elektrotehnika.data.StudyProgressStore
 import bg.tet.elektrotehnika.ui.components.AmpereForceSandboxCard
+import bg.tet.elektrotehnika.ui.components.BuildSimulatorCard
+import bg.tet.elektrotehnika.ui.components.InteractiveFormulaTrianglesSection
 import bg.tet.elektrotehnika.ui.components.OhmPowerSandboxCard
 import bg.tet.elektrotehnika.ui.components.RlcResonanceSandboxCard
 import bg.tet.elektrotehnika.ui.theme.GoldAccent
@@ -62,9 +66,14 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 @Composable
-fun ToolsScreen(modifier: Modifier = Modifier) {
-    var selectedTool by remember { mutableIntStateOf(0) }
-    val toolTitles = listOf("Симулатори", "Резистори", "Ом & Мощност", "AC / RLC", "Трифазен & Двигател", "LED резистор")
+fun ToolsScreen(
+    store: StudyProgressStore,
+    selectedTool: Int,
+    onSelectTool: (Int) -> Unit,
+    onOpenLesson: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val toolTitles = listOf("Build Simulator", "Триъгълници", "Симулатори", "Резистори", "Ом & Мощност", "AC / RLC", "Трифазен & Двигател", "LED резистор")
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -73,7 +82,7 @@ fun ToolsScreen(modifier: Modifier = Modifier) {
     ) {
         item {
             Text("Симулатори и калкулатори", style = MaterialTheme.typography.headlineSmall)
-            Text("Упражнявай физиката на живо с плъзгачи, декодирай резистори и проверявай сметките си", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Сглобявай собствени вериги, превключвай триъгълници на формулите и проверявай сметките си", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         item {
@@ -84,25 +93,47 @@ fun ToolsScreen(modifier: Modifier = Modifier) {
                 toolTitles.forEachIndexed { idx, title ->
                     FilterChip(
                         selected = selectedTool == idx,
-                        onClick = { selectedTool = idx },
+                        onClick = { onSelectTool(idx) },
                         label = { Text(title) }
                     )
                 }
             }
         }
 
-        if (selectedTool == 0) {
-            item { OhmPowerSandboxCard() }
-            item { AmpereForceSandboxCard() }
-            item { RlcResonanceSandboxCard() }
-        } else {
-            item {
-                when (selectedTool) {
-                    1 -> ResistorDecoderTool()
-                    2 -> OhmPowerTool()
-                    3 -> AcRlcTool()
-                    4 -> ThreePhaseMotorTool()
-                    else -> LedResistorTool()
+        when (selectedTool) {
+            0 -> {
+                item {
+                    BuildSimulatorCard(
+                        store = store,
+                        onOpenLesson = onOpenLesson
+                    )
+                }
+            }
+            1 -> {
+                item {
+                    InteractiveFormulaTrianglesSection(
+                        triangles = FormulaTrianglesCatalog.allCoreTriangles,
+                        pythagoreanTriangles = listOf(
+                            FormulaTrianglesCatalog.pythagoreanImpedance,
+                            FormulaTrianglesCatalog.pythagoreanPower
+                        )
+                    )
+                }
+            }
+            2 -> {
+                item { OhmPowerSandboxCard() }
+                item { AmpereForceSandboxCard() }
+                item { RlcResonanceSandboxCard() }
+            }
+            else -> {
+                item {
+                    when (selectedTool) {
+                        3 -> ResistorDecoderTool()
+                        4 -> OhmPowerTool()
+                        5 -> AcRlcTool()
+                        6 -> ThreePhaseMotorTool()
+                        else -> LedResistorTool()
+                    }
                 }
             }
         }

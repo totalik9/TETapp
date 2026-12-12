@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
@@ -65,6 +66,7 @@ fun HomeScreen(
     store: StudyProgressStore,
     onOpenLesson: (String) -> Unit,
     onStartDiagnostic: () -> Unit,
+    onOpenBuildSimulator: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -89,6 +91,7 @@ fun HomeScreen(
                 l.subtitle.lowercase().contains(q) ||
                 l.moduleBadge.lowercase().contains(q) ||
                 l.formulas.any { it.formula.lowercase().contains(q) || it.title.lowercase().contains(q) } ||
+                l.formulaTriangles.any { it.title.lowercase().contains(q) || it.subtitle.lowercase().contains(q) } ||
                 l.keywordsBgEn.any { it.first.lowercase().contains(q) || it.second.lowercase().contains(q) }
         }
     }
@@ -261,6 +264,50 @@ fun HomeScreen(
             }
         }
 
+        // Build Simulator quick-launch card
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenBuildSimulator() },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.tertiary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Build, contentDescription = null, tint = Color.White)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Build Simulator · Сглоби верига",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        Text(
+                            "Сглоби собствена верига с уреди и елементи + червени балони с подсказки при грешка",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.88f)
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
+            }
+        }
+
         // Search bar
         item {
             OutlinedTextField(
@@ -419,6 +466,15 @@ private fun LessonRowCard(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+                    }
+                    if (lesson.formulaTriangles.isNotEmpty() || lesson.pythagoreanTriangles.isNotEmpty()) {
+                        val triTotal = lesson.formulaTriangles.size + lesson.pythagoreanTriangles.size
+                        Text(
+                            "△ $triTotal",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                     if (lesson.problems.isNotEmpty()) {
                         Text(

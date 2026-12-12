@@ -4,7 +4,7 @@ val lessonsPart3 = listOf(
     // LESSON 17
     Lesson(
         id = "l17_mod6_rlc_circuits",
-        index = 17,
+        index = 20,
         moduleId = "mod6",
         moduleBadge = "Модул 6 · Част 2",
         title = "Последователни и паралелни AC вериги (RL, RC, RLC)",
@@ -49,6 +49,13 @@ val lessonsPart3 = listOf(
             FormulaItem("X = X_L − X_C  |  Z = √(R² + X²)  |  I = U/Z  |  cos φ = R/Z", "Последователна RLC верига", "Ω, A"),
             FormulaItem("I_R=U/R, I_L=U/X_L, I_C=U/X_C  |  I = √(I_R²+(I_L−I_C)²)", "Паралелна RLC верига", "A", "cos φ = I_R / I")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.acOhmLaw,
+            FormulaTrianglesCatalog.impedanceCosPhi
+        ),
+        pythagoreanTriangles = listOf(
+            FormulaTrianglesCatalog.pythagoreanImpedance
+        ),
         examples = listOf(
             WorkedExample("6.2", "Последователна RLC верига и мощности", "R = 30 Ω; X_L = 80 Ω; X_C = 40 Ω; U = 230 V", "Z, cos φ, I, P, Q, S",
                 listOf(
@@ -72,7 +79,7 @@ val lessonsPart3 = listOf(
     // LESSON 18
     Lesson(
         id = "l18_mod6_power_resonance",
-        index = 18,
+        index = 21,
         moduleId = "mod6",
         moduleBadge = "Модул 6 · Част 3",
         title = "Мощности P, Q, S, компенсация на cos φ и Резонанс",
@@ -130,6 +137,13 @@ val lessonsPart3 = listOf(
             FormulaItem("Q_C = P · (tg φ₁ − tg φ₂)", "Компенсация на cos φ", "var / kvar"),
             FormulaItem("f₀ = 1 / (2π · √(L · C))", "Резонансна честота (Томсън)", "Hz", "При f = f₀ → X_L = X_C")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.apparentPower,
+            FormulaTrianglesCatalog.activePowerCos
+        ),
+        pythagoreanTriangles = listOf(
+            FormulaTrianglesCatalog.pythagoreanPower
+        ),
         examples = listOf(
             WorkedExample("6.4", "Резонансна честота и компенсация на cos φ", "а) L = 0,1 H, C = 10 μF; б) P = 5 kW, cos φ₁ = 0,7 → цел cos φ₂ = 0,95", "а) f₀; б) Q_C",
                 listOf(
@@ -179,7 +193,7 @@ val lessonsPart3 = listOf(
     // LESSON 19
     Lesson(
         id = "l19_mod7_three_phase",
-        index = 19,
+        index = 22,
         moduleId = "mod7",
         moduleBadge = "Модул 7 · Част 1",
         title = "Трифазен ток, Звезда (Y), Триъгълник (Δ) и цветове БДС",
@@ -235,6 +249,10 @@ val lessonsPart3 = listOf(
             FormulaItem("Звезда (Y): U_л = √3·U_ф  |  I_л = I_ф", "Съотношения в Звезда", "V, A", "√3 ≈ 1,732"),
             FormulaItem("Триъгълник (Δ): U_л = U_ф  |  I_л = √3·I_ф", "Съотношения в Триъгълник", "V, A")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.threePhaseStar,
+            FormulaTrianglesCatalog.threePhaseDelta
+        ),
         examples = listOf(
             WorkedExample("7.1", "Звезда и триъгълник (основни съотношения)", "а) U_ф = 230 V (звезда); б) I_ф = 10 A (триъгълник)", "а) U_л; б) I_л",
                 listOf("Звезда: U_л = √3 · U_ф = 1,732 · 230 = 398,4 V ≈ 400 V", "Триъгълник: I_л = √3 · I_ф = 1,732 · 10 ≈ 17,3 A"),
@@ -249,7 +267,7 @@ val lessonsPart3 = listOf(
     // LESSON 20
     Lesson(
         id = "l20_mod7_motors",
-        index = 20,
+        index = 23,
         moduleId = "mod7",
         moduleBadge = "Модул 7 · Част 2",
         title = "Нулев проводник, трифазни мощности и двигатели",
@@ -298,6 +316,11 @@ val lessonsPart3 = listOf(
             FormulaItem("P_ел = P_вал / η  |  I_л = P_вал / (√3·U_л·cos φ·η)", "Ток на трифазен двигател", "W, A", "Не забравяй η!"),
             FormulaItem("P_Δ = 3 · P_Y  |  n₁ = 60·f / p", "Звезда–Триъгълник и синхронна скорост", "W, об/min")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.motorEfficiency,
+            FormulaTrianglesCatalog.motorSyncSpeed,
+            FormulaTrianglesCatalog.activePowerCos
+        ),
         examples = listOf(
             WorkedExample("7.2", "Мощност на трифазен товар", "U_л = 400 V; I_л = 20 A; cos φ = 0,8", "S, P",
                 listOf("Пълна мощност: S = √3 · 400 · 20 ≈ 13 856 VA ≈ 13,9 kVA", "Активна мощност: P = S · cos φ = 13 856 · 0,8 ≈ 11 085 W ≈ 11,1 kW"),
@@ -336,7 +359,7 @@ val lessonsPart3 = listOf(
     // LESSON 21
     Lesson(
         id = "l21_mod8_harmonics",
-        index = 21,
+        index = 24,
         moduleId = "mod8",
         moduleBadge = "Модул 8",
         title = "Несинусоидни токове, Хармоници, Изправяне и THD",
@@ -382,6 +405,10 @@ val lessonsPart3 = listOf(
             FormulaItem("1/2 период: U_ср = Uₘ/π  |  2/2 период (Грец): U_ср = 2·Uₘ/π", "Изправяне на променлив ток", "V"),
             FormulaItem("THD_U = √(U₂²+U₃²+…)/U₁·100%  |  I = I₁·√(1+THD_I²)", "Хармонични изкривявания THD", "%, A")
         ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.rectifierGraetz,
+            FormulaTrianglesCatalog.acRmsPeak
+        ),
         examples = listOf(
             WorkedExample("8.1", "Ефективна стойност с I₀ и хармоници", "а) I₀ = 2 A, I₁ = 6 A; б) u = 100·sin ωt + 30·sin 3ωt [V]", "а) I; б) U",
                 listOf(
@@ -426,7 +453,7 @@ val lessonsPart3 = listOf(
     // LESSON 22
     Lesson(
         id = "l22_mod9_synthesis",
-        index = 22,
+        index = 25,
         moduleId = "mod9",
         moduleBadge = "Модул 9",
         title = "Синтез — комбинирани многостъпкови задачи",
@@ -459,6 +486,16 @@ val lessonsPart3 = listOf(
                     "3. Свери физичния смисъл: Загубите в кабел обикновено са 1–5 % от мощността; токът на 11 kW трифазен двигател е ≈ 20 A; никога не закръгляй 0,33 W до 0 W — пази 2–3 значещи цифри!"
                 )
             )
+        ),
+        formulaTriangles = listOf(
+            FormulaTrianglesCatalog.ohmLaw,
+            FormulaTrianglesCatalog.powerUI,
+            FormulaTrianglesCatalog.wireResistance,
+            FormulaTrianglesCatalog.motorEfficiency
+        ),
+        pythagoreanTriangles = listOf(
+            FormulaTrianglesCatalog.pythagoreanImpedance,
+            FormulaTrianglesCatalog.pythagoreanPower
         ),
         examples = listOf(
             WorkedExample("9.1", "Захранваща линия и товар (DC)", "Медна двупроводна линия (ρ=0,0175, обща l=150 m, S=2,5 mm²); R_товар=8 Ω; E=24 V", "R_л, I, U_товар, P_заг",
@@ -520,7 +557,7 @@ val lessonsPart3 = listOf(
     // LESSON 23 (Online Upgraded Safety Module!)
     Lesson(
         id = "l23_safety_standards",
-        index = 23,
+        index = 26,
         moduleId = "safety",
         moduleBadge = "Безопасност · БДС / IEC",
         title = "Електробезопасност: прагове IEC 60479, ДТЗ и заземяване",
@@ -573,7 +610,7 @@ val lessonsPart3 = listOf(
     // LESSON 24
     Lesson(
         id = "l24_mod10_exam_prep",
-        index = 24,
+        index = 27,
         moduleId = "mod10",
         moduleBadge = "Модул 10",
         title = "Изходен изпит — финална проверка 0 → 100 %",

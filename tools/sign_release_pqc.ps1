@@ -1,6 +1,6 @@
 param(
     [string]$UnsignedApk = "C:\Users\IPP\Documents\Projects\TETapp\app\build\outputs\apk\release\app-release-unsigned.apk",
-    [string]$OutApk = "C:\Users\IPP\Documents\Projects\TETapp\app\build\outputs\apk\release\TET-Elektrotehnika-v1.1-pqc-release.apk"
+    [string]$OutApk = "C:\Users\IPP\Documents\Projects\TETapp\app\build\outputs\apk\release\TET-Elektrotehnika-v1.2-pqc-release.apk"
 )
 
 $ErrorActionPreference = "Stop"
