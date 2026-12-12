@@ -98,6 +98,10 @@ private fun TetAppRoot(store: StudyProgressStore) {
                             selectedToolTab = 0
                             selectedTab = 2
                         },
+                        onOpenInstallations = {
+                            selectedToolTab = 1
+                            selectedTab = 2
+                        },
                         modifier = Modifier.padding(innerPadding)
                     )
                     1 -> TestsHubScreen(

@@ -68,12 +68,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import bg.tet.elektrotehnika.data.CurriculumRepository
 import bg.tet.elektrotehnika.data.FormulaItem
+import bg.tet.elektrotehnika.data.InstallationKind
 import bg.tet.elektrotehnika.data.Lesson
 import bg.tet.elektrotehnika.data.LessonSection
 import bg.tet.elektrotehnika.data.PracticeProblem
 import bg.tet.elektrotehnika.data.QuizQuestion
 import bg.tet.elektrotehnika.data.StudyProgressStore
 import bg.tet.elektrotehnika.data.WorkedExample
+import bg.tet.elektrotehnika.ui.components.AirConditionerSimulatorCard
 import bg.tet.elektrotehnika.ui.components.AmpereForceSandboxCard
 import bg.tet.elektrotehnika.ui.components.AnimatedGifCard
 import bg.tet.elektrotehnika.ui.components.AtomsMoleculesSlideDeck
@@ -84,8 +86,10 @@ import bg.tet.elektrotehnika.ui.components.IecSymbolsGallery
 import bg.tet.elektrotehnika.ui.components.InteractiveFormulaTrianglesSection
 import bg.tet.elektrotehnika.ui.components.OhmPowerSandboxCard
 import bg.tet.elektrotehnika.ui.components.ProblemSchematicDiagram
+import bg.tet.elektrotehnika.ui.components.RealWorldInstallationsHubCard
 import bg.tet.elektrotehnika.ui.components.Relay12VInteractiveCard
 import bg.tet.elektrotehnika.ui.components.RlcResonanceSandboxCard
+import bg.tet.elektrotehnika.ui.components.SolarBatterySimulatorCard
 import bg.tet.elektrotehnika.ui.theme.GoldAccent
 import bg.tet.elektrotehnika.ui.theme.GreenSoft
 import bg.tet.elektrotehnika.ui.theme.GreenSuccess
@@ -361,11 +365,28 @@ fun LessonScreen(
                 "l03_mod0_math", "l06_mod2_ohm_wire" -> {
                     item(key = "sandbox_ohm") { OhmPowerSandboxCard() }
                 }
+                "l09_mod2_power_resistors" -> {
+                    item(key = "sandbox_boiler_oven_hub") {
+                        RealWorldInstallationsHubCard(initialKind = InstallationKind.BOILER)
+                    }
+                }
+                "l10_mod3_electrolysis" -> {
+                    item(key = "sandbox_solar_battery") { SolarBatterySimulatorCard() }
+                }
                 "l13_mod4_ampere_lorentz" -> {
                     item(key = "sandbox_ampere") { AmpereForceSandboxCard() }
                 }
-                "l17_mod6_rlc_circuits", "l18_mod6_power_resonance" -> {
+                "l17_mod6_rlc_circuits" -> {
                     item(key = "sandbox_rlc") { RlcResonanceSandboxCard() }
+                }
+                "l18_mod6_power_resonance" -> {
+                    item(key = "sandbox_rlc") { RlcResonanceSandboxCard() }
+                    item(key = "sandbox_ac_inverter") { AirConditionerSimulatorCard() }
+                }
+                "l22_mod9_synthesis" -> {
+                    item(key = "sandbox_all_installations") {
+                        RealWorldInstallationsHubCard(initialKind = InstallationKind.SOLAR_BATTERY)
+                    }
                 }
                 "l23b_safety_fuses" -> {
                     item(key = "sandbox_car_fuses") { FuseAndCarSizingCard() }

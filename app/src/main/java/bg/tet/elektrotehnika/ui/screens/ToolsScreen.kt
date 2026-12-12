@@ -51,18 +51,18 @@ import bg.tet.elektrotehnika.data.FormulaTrianglesCatalog
 import bg.tet.elektrotehnika.data.StudyProgressStore
 import bg.tet.elektrotehnika.ui.components.AmpereForceSandboxCard
 import bg.tet.elektrotehnika.ui.components.BuildSimulatorCard
+import bg.tet.elektrotehnika.ui.components.FuseAndCarSizingCard
 import bg.tet.elektrotehnika.ui.components.InteractiveFormulaTrianglesSection
 import bg.tet.elektrotehnika.ui.components.OhmPowerSandboxCard
+import bg.tet.elektrotehnika.ui.components.RealWorldInstallationsHubCard
+import bg.tet.elektrotehnika.ui.components.Relay12VInteractiveCard
 import bg.tet.elektrotehnika.ui.components.RlcResonanceSandboxCard
 import bg.tet.elektrotehnika.ui.theme.GoldAccent
-import bg.tet.elektrotehnika.ui.theme.GreenSuccess
 import bg.tet.elektrotehnika.ui.theme.NavyPrimary
 import bg.tet.elektrotehnika.ui.theme.OrangeWarm
 import kotlin.math.PI
-import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.hypot
-import kotlin.math.pow
 import kotlin.math.sqrt
 
 @Composable
@@ -73,7 +73,7 @@ fun ToolsScreen(
     onOpenLesson: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val toolTitles = listOf("Build Simulator", "Триъгълници", "Симулатори", "Резистори", "Ом & Мощност", "AC / RLC", "Трифазен & Двигател", "LED резистор")
+    val toolTitles = listOf("Build Simulator", "Дом & Солар", "Триъгълници", "Симулатори", "Резистори", "Ом & Мощност", "AC / RLC", "Трифазен & Двигател", "LED резистор")
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -82,7 +82,7 @@ fun ToolsScreen(
     ) {
         item {
             Text("Симулатори и калкулатори", style = MaterialTheme.typography.headlineSmall)
-            Text("Сглобявай собствени вериги, превключвай триъгълници на формулите и проверявай сметките си", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Сглобявай вериги, изследвай реални домашни и соларни схеми със сечения на кабели и проверявай сметките си", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         item {
@@ -111,6 +111,11 @@ fun ToolsScreen(
             }
             1 -> {
                 item {
+                    RealWorldInstallationsHubCard()
+                }
+            }
+            2 -> {
+                item {
                     InteractiveFormulaTrianglesSection(
                         triangles = FormulaTrianglesCatalog.allCoreTriangles,
                         pythagoreanTriangles = listOf(
@@ -120,18 +125,20 @@ fun ToolsScreen(
                     )
                 }
             }
-            2 -> {
+            3 -> {
                 item { OhmPowerSandboxCard() }
                 item { AmpereForceSandboxCard() }
                 item { RlcResonanceSandboxCard() }
+                item { FuseAndCarSizingCard() }
+                item { Relay12VInteractiveCard() }
             }
             else -> {
                 item {
                     when (selectedTool) {
-                        3 -> ResistorDecoderTool()
-                        4 -> OhmPowerTool()
-                        5 -> AcRlcTool()
-                        6 -> ThreePhaseMotorTool()
+                        4 -> ResistorDecoderTool()
+                        5 -> OhmPowerTool()
+                        6 -> AcRlcTool()
+                        7 -> ThreePhaseMotorTool()
                         else -> LedResistorTool()
                     }
                 }

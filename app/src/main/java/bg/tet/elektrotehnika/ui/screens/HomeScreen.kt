@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SolarPower
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -67,6 +68,7 @@ fun HomeScreen(
     onOpenLesson: (String) -> Unit,
     onStartDiagnostic: () -> Unit,
     onOpenBuildSimulator: () -> Unit,
+    onOpenInstallations: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -92,6 +94,7 @@ fun HomeScreen(
                 l.moduleBadge.lowercase().contains(q) ||
                 l.formulas.any { it.formula.lowercase().contains(q) || it.title.lowercase().contains(q) } ||
                 l.formulaTriangles.any { it.title.lowercase().contains(q) || it.subtitle.lowercase().contains(q) } ||
+                l.sections.any { it.heading.lowercase().contains(q) } ||
                 l.keywordsBgEn.any { it.first.lowercase().contains(q) || it.second.lowercase().contains(q) }
         }
     }
@@ -303,6 +306,50 @@ fun HomeScreen(
                         Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
+            }
+        }
+
+        // Real-world Home & Solar Installation Schemes quick-launch card
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenInstallations() },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(NavyPrimary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.SolarPower, contentDescription = null, tint = GoldAccent)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Реални схеми: Бойлер · Климатик · Печка · Солар",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            "Интерактивни симулации в реално време с предпазители, ДТЗ, батерии и сечения на кабели (mm²)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f)
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
