@@ -131,6 +131,23 @@ fun ReferenceScreen(
                 }
                 item {
                     Spacer(Modifier.height(4.dp))
+                    Text("12 V автомобилни предпазители (ISO 8820)", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("Размери: Micro2 (9 mm) · Mini (11 mm) · Standard ATO (19 mm) · Maxi (29 mm)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                items(CurriculumRepository.carFuses12VGuide) { (ampColor, wirePower, usage) ->
+                    Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(ampColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(wirePower, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                            }
+                            Spacer(Modifier.height(2.dp))
+                            Text(usage, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                item {
+                    Spacer(Modifier.height(4.dp))
                     Text("Всички основни формули по уроци", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                 }
                 val allFormulas = CurriculumRepository.lessons.flatMap { l -> l.formulas.map { l.moduleBadge to it } }

@@ -79,10 +79,12 @@ import bg.tet.elektrotehnika.ui.components.AnimatedGifCard
 import bg.tet.elektrotehnika.ui.components.AtomsMoleculesSlideDeck
 import bg.tet.elektrotehnika.ui.components.ConductorsCurrentSlideDeck
 import bg.tet.elektrotehnika.ui.components.ElectricalValuesSlideDeck
+import bg.tet.elektrotehnika.ui.components.FuseAndCarSizingCard
 import bg.tet.elektrotehnika.ui.components.IecSymbolsGallery
 import bg.tet.elektrotehnika.ui.components.InteractiveFormulaTrianglesSection
 import bg.tet.elektrotehnika.ui.components.OhmPowerSandboxCard
 import bg.tet.elektrotehnika.ui.components.ProblemSchematicDiagram
+import bg.tet.elektrotehnika.ui.components.Relay12VInteractiveCard
 import bg.tet.elektrotehnika.ui.components.RlcResonanceSandboxCard
 import bg.tet.elektrotehnika.ui.theme.GoldAccent
 import bg.tet.elektrotehnika.ui.theme.GreenSoft
@@ -364,6 +366,12 @@ fun LessonScreen(
                 }
                 "l17_mod6_rlc_circuits", "l18_mod6_power_resonance" -> {
                     item(key = "sandbox_rlc") { RlcResonanceSandboxCard() }
+                }
+                "l23b_safety_fuses" -> {
+                    item(key = "sandbox_car_fuses") { FuseAndCarSizingCard() }
+                }
+                "l23c_relays_12v" -> {
+                    item(key = "sandbox_relay_12v") { Relay12VInteractiveCard() }
                 }
             }
 

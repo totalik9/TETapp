@@ -196,6 +196,11 @@ fun BuildSimulatorCard(
                     if (slots[i].type == ChainPartType.SWITCH) slots[i] = slots[i].copy(toggleState = true)
                 }
             }
+            "ENERGIZE_RELAY" -> {
+                slots.indices.forEach { i ->
+                    if (slots[i].type == ChainPartType.RELAY_12V) slots[i] = slots[i].copy(toggleState = true)
+                }
+            }
             "FLIP_DIODE" -> {
                 slots.indices.forEach { i ->
                     if (slots[i].type == ChainPartType.DIODE) slots[i] = slots[i].copy(toggleState = true)
@@ -470,9 +475,17 @@ fun BuildSimulatorCard(
                                         }
                                     }
 
-                                    // Switch / Diode live toggle
-                                    if (slot.type == ChainPartType.SWITCH) {
-                                        Text(if (slot.toggleState) "ВКЛ" else "ИЗКЛ", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    // Switch / Relay / Diode live toggle
+                                    if (slot.type == ChainPartType.SWITCH || slot.type == ChainPartType.RELAY_12V) {
+                                        Text(
+                                            if (slot.type == ChainPartType.RELAY_12V) {
+                                                if (slot.toggleState) "85–86 ВКЛ" else "85–86 ИЗКЛ"
+                                            } else {
+                                                if (slot.toggleState) "ВКЛ" else "ИЗКЛ"
+                                            },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                         Spacer(Modifier.width(4.dp))
                                         Switch(
                                             checked = slot.toggleState,
@@ -883,6 +896,18 @@ private fun DrawScope.drawSlotComponent(
                 drawLine(dark, Offset(center.x - 24f, center.y), Offset(center.x + 24f, center.y), 3f)
             }
             simText("F ${"%.1f".format(slot.value)}A", center.x, labelY, if (sim.fuseBlown) red else NavyPrimary, 19f)
+        }
+
+        ChainPartType.RELAY_12V -> {
+            val col = if (slot.toggleState) green else red
+            drawRoundRect(if (slot.toggleState) Color(0xFFDCFCE7) else Color(0xFFFEE2E2), Offset(center.x - 28f, center.y - 16f), Size(56f, 32f), CornerRadius(8f, 8f))
+            drawRoundRect(col, Offset(center.x - 28f, center.y - 16f), Size(56f, 32f), CornerRadius(8f, 8f), style = Stroke(3.5f))
+            if (slot.toggleState) {
+                drawLine(green, Offset(center.x - 18f, center.y), Offset(center.x + 18f, center.y), 4.5f)
+            } else {
+                drawLine(red, Offset(center.x - 18f, center.y), Offset(center.x + 14f, center.y - 10f), 4.5f)
+            }
+            simText(if (slot.toggleState) "K 30-87" else "K ИЗКЛ", center.x, labelY, col, 18f)
         }
 
         ChainPartType.RESISTOR -> {

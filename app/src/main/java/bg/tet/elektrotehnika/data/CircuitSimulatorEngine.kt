@@ -43,14 +43,24 @@ enum class ChainPartType(
     FUSE(
         symbol = "F",
         nameBg = "Предпазител",
-        shortDesc = "Стопява се и прекъсва веригата, ако токът надвиши номинала му — пази кабелите от пожар!",
-        formulaHint = "Изгаря при I > I_ном",
-        requiredLessonId = "l02_mod0_units",
-        requiredLessonLabel = "Урок 5: IEC символи и уреди",
+        shortDesc = "Стопява се и прекъсва веригата, ако токът надвиши номинала му — пази кабелите от пожар! (230 V MCB и 12 V авто ISO 8820).",
+        formulaHint = "Изгаря при I > I_ном  |  12 V: 10 A червен, 15 A син, 20 A жълт",
+        requiredLessonId = "l23b_safety_fuses",
+        requiredLessonLabel = "Урок 27: Предпазители и 12 V авто",
         defaultValue = 2.0,
         unit = "A",
         minValue = 0.5,
-        maxValue = 16.0
+        maxValue = 30.0
+    ),
+    RELAY_12V(
+        symbol = "K",
+        nameBg = "Реле 12 V (30–87)",
+        shortDesc = "Електромеханичен авто ключ: слаб ток (0,15 A) през бобината 85–86 затваря силовия контакт 30–87 за големи товари (до 40 A)!",
+        formulaHint = "Бобина: 85 (−), 86 (+12 V)  |  Силова верига: 30 → 87 (NO)",
+        requiredLessonId = "l23c_relays_12v",
+        requiredLessonLabel = "Урок 28: 12 V релета (85–86–30–87)",
+        defaultValue = 1.0, // toggleState: true = coil energized (30-87 closed), false = open
+        unit = ""
     ),
     RESISTOR(
         symbol = "R",
@@ -238,6 +248,18 @@ object CircuitSimulatorEngine {
             check = { _, _, res ->
                 res.currentAmp in 0.8..1.2 && res.status == CircuitStatus.OK
             }
+        ),
+        BuildChallenge(
+            id = "ch_car_relay",
+            title = "5. 12 V авто реле + предпазител",
+            goal = "Сглоби 12 V автомобилна схема: 12 V DC → Предпазител (F ≥ 3 A) → Реле 12 V (K ВКЛ) → Лампа (HL).",
+            check = { src, slots, res ->
+                src == PowerSourceType.BATTERY_12V &&
+                    slots.any { it.type == ChainPartType.RELAY_12V && it.toggleState } &&
+                    slots.any { it.type == ChainPartType.FUSE } &&
+                    slots.any { it.type == ChainPartType.LAMP } &&
+                    !res.lampBurned && !res.fuseBlown && res.status == CircuitStatus.OK
+            }
         )
     )
 
@@ -322,6 +344,72 @@ object CircuitSimulatorEngine {
             return CircuitSimulationResult(
                 status = CircuitStatus.OPEN,
                 statusLabel = "Отворена верига (Ключ ИЗКЛ)",
+                totalResistanceOhm = Double.POSITIVE_INFINITY,
+                totalReactanceOhm = 0.0,
+                totalImpedanceOhm = Double.POSITIVE_INFINITY,
+                currentAmp = 0.0,
+                totalPowerWatt = 0.0,
+                lampBrightness = 0f,
+                lampBurned = false,
+                ledLit = false,
+                ledBurned = false,
+                fuseBlown = false,
+                redHints = hints
+            )
+        }
+
+        // 3b. 12 V Relay checks (open coil or wrong AC 230V source!)
+        val hasRelay = slots.any { it.type == ChainPartType.RELAY_12V }
+        if (hasRelay && source.isAc) {
+            hints.add(
+                0,
+                RedHintBalloon(
+                    id = "relay_wrong_ac",
+                    title = "Внимание: 12 V авто реле (K) на 230 V AC!",
+                    message = "Стандартните автомобилни релета (DIN 72552) са проектирани за 12 V DC (до ~30 V DC)! При 230 V AC изолацията и контактите им не са безопасни. Превключи на 12 V DC!",
+                    formula = "Авто реле = 12 V DC (бобина 85–86: 12 V / ~0,15 A)",
+                    severity = HintSeverity.CRITICAL,
+                    lessonId = "l23c_relays_12v",
+                    lessonLabel = "Урок 28: 12 V релета",
+                    quickFixLabel = "Смени на 12 V DC",
+                    quickFixAction = "SWITCH_TO_12V"
+                )
+            )
+            return CircuitSimulationResult(
+                status = CircuitStatus.DANGER,
+                statusLabel = "12 V реле не е за 230 V AC!",
+                totalResistanceOhm = Double.POSITIVE_INFINITY,
+                totalReactanceOhm = 0.0,
+                totalImpedanceOhm = Double.POSITIVE_INFINITY,
+                currentAmp = 0.0,
+                totalPowerWatt = 0.0,
+                lampBrightness = 0f,
+                lampBurned = false,
+                ledLit = false,
+                ledBurned = false,
+                fuseBlown = false,
+                redHints = hints
+            )
+        }
+        val hasOpenRelay = slots.any { it.type == ChainPartType.RELAY_12V && !it.toggleState }
+        if (hasOpenRelay) {
+            hints.add(
+                0,
+                RedHintBalloon(
+                    id = "relay_coil_off",
+                    title = "Бобината на 12 V релето (85–86) е ИЗКЛЮЧЕНА!",
+                    message = "Без управляващо напрежение 12 V на пинове 85–86, нормално отвореният контакт 30–87 стои прекъснат и силовата верига не получава ток! Включи бобината на релето!",
+                    formula = "85–86 = 0 V → контакт 30–87 (NO) ОТВОРЕН → I = 0 A",
+                    severity = HintSeverity.WARNING,
+                    lessonId = "l23c_relays_12v",
+                    lessonLabel = "Урок 28: 12 V релета",
+                    quickFixLabel = "Захрани релето (ВКЛ)",
+                    quickFixAction = "ENERGIZE_RELAY"
+                )
+            )
+            return CircuitSimulationResult(
+                status = CircuitStatus.OPEN,
+                statusLabel = "Реле 12 V (30–87) отворено — бобината е ИЗКЛ",
                 totalResistanceOhm = Double.POSITIVE_INFINITY,
                 totalReactanceOhm = 0.0,
                 totalImpedanceOhm = Double.POSITIVE_INFINITY,
@@ -457,6 +545,7 @@ object CircuitSimulatorEngine {
                 ChainPartType.AMMETER -> loadR += 0.05
                 ChainPartType.FUSE -> loadR += 0.05
                 ChainPartType.SWITCH -> loadR += 0.02
+                ChainPartType.RELAY_12V -> loadR += 0.03 // closed 30-87 power contact resistance
                 ChainPartType.DIODE -> forwardDropV += 0.7
                 ChainPartType.LED -> {
                     forwardDropV += 2.0
