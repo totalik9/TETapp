@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import bg.tet.elektrotehnika.data.CurriculumRepository
 import bg.tet.elektrotehnika.data.StudyProgressStore
+import bg.tet.elektrotehnika.ui.components.BulgariaPowerGridSimulatorCard
 import bg.tet.elektrotehnika.ui.theme.GreenSuccess
 import bg.tet.elektrotehnika.ui.theme.RedAlert
 
@@ -57,7 +58,7 @@ fun ReferenceScreen(
     modifier: Modifier = Modifier
 ) {
     var tab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Формули", "12-седм. план", "Дневник", "Речник")
+    val tabs = listOf("Формули", "Ел. мрежа БГ", "12-седм. план", "Дневник", "Речник")
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -164,6 +165,39 @@ fun ReferenceScreen(
 
             1 -> {
                 item {
+                    Text("Справочник: Електроенергийната система на България", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "Как токът стига от АЕЦ, ТЕЦ, ФЕЦ, ВяЕЦ и ВЕЦ през 400/110/20 kV подстанции, BESS батерии и ENTSO-E внос/износ до контакта у дома.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                item {
+                    BulgariaPowerGridSimulatorCard()
+                }
+                item {
+                    val quickFacts = listOf(
+                        "Производство (Централи)" to "АЕЦ „Козлодуй“ (~2 000 MW база) · ТЕЦ Марица Изток (регулируеми) · ФЕЦ соларни (>3 500 MW дневен пик) · ВяЕЦ Добруджа (~700 MW) · ВЕЦ хидро (бърз резерв).",
+                        "Пренос и Подстанции" to "Генератор (15–24 kV) → Повишаващ трафопост → ЕСО 400 kV пръстен (минимални I²R загуби) → Подст. 400→110 kV → Подст. ЕРП 110→20 kV → Квартален трафопост 20→0,4 kV (400/230 V).",
+                        "Батерии (BESS) и ПАВЕЦ" to "Мегаватови LiFePO₄ батерии (BESS, <1 s реакция за 50,00 Hz) + ПАВЕЦ „Чаира“ (~864 MW водна батерия) поглъщат евтиния обеден соларен ток и го връщат вечер в пика (18–22 ч).",
+                        "Внос / Износ (ENTSO-E)" to "400 kV синхронни далекопроводи с 5 съседи: Румъния (RO), Гърция (GR), Турция (TR), Сърбия (RS) и С. Македония (MK). Износ при излишък, внос при зимен пик — обща честота 50,00 Hz!"
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Ключов справочник за БГ мрежата", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        quickFacts.forEach { (title, desc) ->
+                            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                                    Text(desc, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            2 -> {
+                item {
                     val doneWeeks = store.completedWeeks.count { it.value }
                     Text("12-седмичен план ($doneWeeks / 12 завършени)", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                     Text("Отбелязвай всяка завършена седмица. Ако знаеш Модул 0 и 1 добре, спестяваш 2 седмици.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -183,7 +217,7 @@ fun ReferenceScreen(
                 }
             }
 
-            2 -> {
+            3 -> {
                 item {
                     ErrorJournalEditor(store = store)
                 }

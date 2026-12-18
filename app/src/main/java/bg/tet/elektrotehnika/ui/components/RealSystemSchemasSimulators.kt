@@ -62,6 +62,8 @@ import bg.tet.elektrotehnika.data.ApartmentBranch
 import bg.tet.elektrotehnika.data.CableSpecLine
 import bg.tet.elektrotehnika.data.EvDriveMode
 import bg.tet.elektrotehnika.data.FullSystemSchemaKind
+import bg.tet.elektrotehnika.data.GridCrossBorderState
+import bg.tet.elektrotehnika.data.GridStorageState
 import bg.tet.elektrotehnika.data.IceKeyPosition
 import bg.tet.elektrotehnika.data.RealSystemSchemasEngine
 import bg.tet.elektrotehnika.data.SchemaSubsystemNote
@@ -216,13 +218,13 @@ fun FullSystemSchemasHubCard(
             Spacer(Modifier.width(6.dp))
             Column {
                 Text(
-                    "Цялостни ел. схеми: Апартамент · Бенз. кола · EV",
+                    "Цялостни ел. схеми: Апартамент · Кола · EV · Мрежа БГ",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    "Пълни реални електрически архитектури с живи токове, защити, аварии и сечения на кабели",
+                    "Пълни реални електрически архитектури — от апартамента и автомобила до цялата 400 kV мрежа на България",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -252,6 +254,7 @@ fun FullSystemSchemasHubCard(
             FullSystemSchemaKind.APARTMENT -> ApartmentWiringSimulatorCard()
             FullSystemSchemaKind.GASOLINE_CAR -> GasolineCarWiringSimulatorCard()
             FullSystemSchemaKind.ELECTRIC_CAR -> ElectricCarWiringSimulatorCard()
+            FullSystemSchemaKind.BULGARIA_GRID -> BulgariaPowerGridSimulatorCard()
         }
     }
 }
@@ -1096,5 +1099,374 @@ fun ElectricCarWiringSimulatorCard(modifier: Modifier = Modifier) {
             SubsystemInspectorView(RealSystemSchemasEngine.electricCarSubsystems)
             SystemCableTableView("Високоволтови (оранжеви) и 12 V кабели, контактори и защити в EV:", res.cableTable)
         }
+    }
+}
+
+// ============================================================================
+// 4. ENTIRE BULGARIA NATIONAL POWER GRID (ЕСО 400 kV + ПОДСТАНЦИИ + BESS + ВЕИ)
+// ============================================================================
+
+@Composable
+fun BulgariaPowerGridSimulatorCard(modifier: Modifier = Modifier) {
+    // Default scenario: Sunny Midday in Bulgaria (Nuclear + Strong Solar + Wind -> BESS charging + Export!)
+    var nuclearMw by remember { mutableFloatStateOf(2000f) }
+    var thermalMw by remember { mutableFloatStateOf(700f) }
+    var hydroMw by remember { mutableFloatStateOf(300f) }
+    var solarMw by remember { mutableFloatStateOf(2800f) }
+    var windMw by remember { mutableFloatStateOf(350f) }
+    var loadMw by remember { mutableFloatStateOf(4200f) }
+    var storageEnabled by remember { mutableStateOf(true) }
+    var interconnectorsEnabled by remember { mutableStateOf(true) }
+    var activePreset by remember { mutableIntStateOf(0) }
+
+    val res = RealSystemSchemasEngine.simulateBulgariaGrid(
+        nuclearMw = nuclearMw.toDouble(),
+        thermalMw = thermalMw.toDouble(),
+        hydroMw = hydroMw.toDouble(),
+        solarMw = solarMw.toDouble(),
+        windMw = windMw.toDouble(),
+        nationalLoadMw = loadMw.toDouble(),
+        storageEnabled = storageEnabled,
+        interconnectorsEnabled = interconnectorsEnabled
+    )
+
+    val inf = rememberInfiniteTransition(label = "bgGridAnim")
+    val phase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
+        label = "bgGridPhase"
+    )
+
+    Column(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.5.dp, if (res.isAlert) RedAlert else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Национална ел. мрежа на България (ЕСО)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    color = if (res.isAlert) RedAlert else if (res.crossBorderState == GridCrossBorderState.EXPORTING) GreenSuccess else NavyPrimary,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        "${"%.2f".format(res.frequencyHz)} Hz",
+                        color = if (res.isAlert) Color.White else GoldAccent,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            // 4 Realistic Bulgaria Grid Time-of-Day & Fault Scenarios
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val presets = listOf("Слънчев обяд", "Зимен пик 19ч", "Ветровита нощ", "Авария −1000 MW")
+                presets.forEachIndexed { idx, label ->
+                    FilterChip(
+                        selected = activePreset == idx,
+                        onClick = {
+                            activePreset = idx
+                            when (idx) {
+                                0 -> { // Sunny midday surplus -> BESS charges + Export!
+                                    nuclearMw = 2000f; thermalMw = 700f; hydroMw = 300f; solarMw = 2800f; windMw = 350f
+                                    loadMw = 4200f; storageEnabled = true; interconnectorsEnabled = true
+                                }
+                                1 -> { // Winter evening peak -> 0 solar, high load -> BESS discharges + Import!
+                                    nuclearMw = 2000f; thermalMw = 2300f; hydroMw = 900f; solarMw = 0f; windMw = 200f
+                                    loadMw = 6600f; storageEnabled = true; interconnectorsEnabled = true
+                                }
+                                2 -> { // Windy spring night -> low load + wind + pumped storage
+                                    nuclearMw = 2000f; thermalMw = 500f; hydroMw = 200f; solarMw = 0f; windMw = 620f
+                                    loadMw = 3300f; storageEnabled = true; interconnectorsEnabled = true
+                                }
+                                3 -> { // Sudden 1000 MW nuclear block trip in island mode -> frequency drops!
+                                    nuclearMw = 1000f; thermalMw = 1500f; hydroMw = 400f; solarMw = 0f; windMw = 150f
+                                    loadMw = 5200f; storageEnabled = false; interconnectorsEnabled = false
+                                }
+                            }
+                        },
+                        label = { Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = if (activePreset == idx) FontWeight.Bold else FontWeight.Medium) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = NavyPrimary, selectedLabelColor = GoldAccent)
+                    )
+                }
+            }
+
+            // Full Country Power Grid Schematic Canvas (Generation -> 400 kV Backbone + BESS + ENTSO-E -> Substations 110/20/0.4 kV)
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(315.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFFF8FAFC))
+                    .border(1.5.dp, if (res.isAlert) RedAlert else Color(0xFFCBD5E1), RoundedCornerShape(14.dp))
+            ) {
+                val w = size.width
+                val h = size.height
+
+                // ---- ROW 1: 5 GENERATION SOURCES ----
+                data class GenNode(val label: String, val mw: Double, val fill: Color, val border: Color, val voltTag: String)
+                val gens = listOf(
+                    GenNode("АЕЦ", res.nuclearMw, Color(0xFFEDE9FE), SysPurple, "400kV"),
+                    GenNode("ТЕЦ", res.thermalMw, Color(0xFFFFEDD5), SysBrown, "400kV"),
+                    GenNode("ВЕЦ", res.hydroMw, Color(0xFFE0F2FE), SysBlue, "110kV"),
+                    GenNode("ФЕЦ ☀", res.solarMw, Color(0xFFFEF9C3), OrangeWarm, "110kV"),
+                    GenNode("ВяЕЦ ༄", res.windMw, Color(0xFFCCFBF1), Color(0xFF0F766E), "110kV")
+                )
+                val genY = h * 0.04f
+                val genH = h * 0.19f
+                val gap = w * 0.015f
+                val genW = (w - w * 0.04f - gap * 4f) / 5f
+                val busTopY = h * 0.31f
+
+                // 400 kV Collector line across top of backbone
+                drawLine(NavyPrimary, Offset(w * 0.10f, busTopY), Offset(w * 0.90f, busTopY), 4.5f)
+
+                gens.forEachIndexed { idx, g ->
+                    val gx = w * 0.02f + idx * (genW + gap)
+                    val gcx = gx + genW / 2f
+                    val active = g.mw > 10.0
+                    sysBox(gx, genY, genW, genH, if (active) g.fill else Color(0xFFF1F5F9), if (active) g.border else Color(0xFF94A3B8), 2.2f, 8f)
+                    sysText(g.label, gcx, genY + genH * 0.34f, NavyPrimary, 12.5f)
+                    sysText("${"%.0f".format(g.mw)}", gcx, genY + genH * 0.66f, if (active) g.border else SysSlate, 13.5f)
+                    sysText("MW", gcx, genY + genH * 0.90f, SysSlate, 10.5f, bold = false)
+
+                    drawLine(if (active) g.border else Color(0xFFCBD5E1), Offset(gcx, genY + genH), Offset(gcx, busTopY), if (active) 3.5f else 2f)
+                    if (active) {
+                        sysFlowDots(Offset(gcx, genY + genH), Offset(gcx, busTopY), phase, g.border, 2)
+                    }
+                }
+
+                // ---- ROW 2: BESS+ПАВЕЦ (Left) <-> 400 kV ЕСО BACKBONE (Center) <-> ENTSO-E ВНОС/ИЗНОС (Right) ----
+                val midY = h * 0.37f
+                val midH = h * 0.25f
+
+                // Center: 400 kV ЕСО National Backbone
+                val esoX = w * 0.34f; val esoW = w * 0.32f
+                drawLine(NavyPrimary, Offset(w * 0.50f, busTopY), Offset(w * 0.50f, midY), 5f)
+                sysBox(esoX, midY, esoW, midH, if (res.isAlert) Color(0xFFFEE2E2) else NavyPrimary, if (res.isAlert) RedAlert else GoldAccent, 3.2f, 12f)
+                sysText("ЕСО · 400 kV", esoX + esoW / 2f, midY + midH * 0.26f, if (res.isAlert) RedAlert else GoldAccent, 14.5f)
+                sysText("f = ${"%.2f".format(res.frequencyHz)} Hz", esoX + esoW / 2f, midY + midH * 0.52f, if (res.isAlert) RedAlert else Color.White, 15.5f)
+                sysText("Ген: ${"%.0f".format(res.totalGenerationMw)} MW", esoX + esoW / 2f, midY + midH * 0.74f, if (res.isAlert) SysSlate else Color(0xFF93C5FD), 12f)
+                sysText("Товар: ${"%.0f".format(res.nationalLoadMw)} MW", esoX + esoW / 2f, midY + midH * 0.92f, if (res.isAlert) SysSlate else Color(0xFFDBEAFE), 12f)
+
+                // Left: BESS Batteries + ПАВЕЦ Чаира
+                val batX = w * 0.02f; val batW = w * 0.26f
+                val batFill = when {
+                    !storageEnabled -> Color(0xFFF1F5F9)
+                    res.storageState == GridStorageState.CHARGING -> Color(0xFFDCFCE7)
+                    res.storageState == GridStorageState.DISCHARGING -> Color(0xFFFFEDD5)
+                    else -> Color(0xFFEFF6FF)
+                }
+                val batBd = when {
+                    !storageEnabled -> Color(0xFF94A3B8)
+                    res.storageState == GridStorageState.CHARGING -> GreenSuccess
+                    res.storageState == GridStorageState.DISCHARGING -> OrangeWarm
+                    else -> SysBlue
+                }
+                sysBox(batX, midY, batW, midH, batFill, batBd, 2.5f, 10f)
+                sysText("BESS + ПАВЕЦ", batX + batW / 2f, midY + midH * 0.27f, NavyPrimary, 13f)
+                sysText("Батерии · Чаира", batX + batW / 2f, midY + midH * 0.50f, SysSlate, 11.5f, bold = false)
+                val storTxt = when {
+                    !storageEnabled -> "ИЗКЛЮЧЕНИ"
+                    res.storageState == GridStorageState.CHARGING -> "ЗАР. ${"%.0f".format(-res.storageMw)} MW"
+                    res.storageState == GridStorageState.DISCHARGING -> "ОТД. ${"%.0f".format(res.storageMw)} MW"
+                    else -> "ГОТОВ (0 MW)"
+                }
+                sysText(storTxt, batX + batW / 2f, midY + midH * 0.80f, batBd, 13f)
+
+                // Bidirectional link BESS <-> ESO
+                val linkY = midY + midH * 0.50f
+                drawLine(batBd, Offset(batX + batW, linkY), Offset(esoX, linkY), 4f)
+                if (res.storageState == GridStorageState.CHARGING) {
+                    sysFlowDots(Offset(esoX, linkY), Offset(batX + batW, linkY), phase, GreenSuccess, 2)
+                } else if (res.storageState == GridStorageState.DISCHARGING) {
+                    sysFlowDots(Offset(batX + batW, linkY), Offset(esoX, linkY), phase, OrangeWarm, 2)
+                }
+
+                // Right: ENTSO-E Cross-Border 400 kV (Import / Export)
+                val brdX = w * 0.72f; val brdW = w * 0.26f
+                val brdFill = when (res.crossBorderState) {
+                    GridCrossBorderState.EXPORTING -> Color(0xFFDCFCE7)
+                    GridCrossBorderState.IMPORTING -> Color(0xFFDBEAFE)
+                    GridCrossBorderState.ISOLATED -> Color(0xFFFEE2E2)
+                    GridCrossBorderState.BALANCED -> Color(0xFFF1F5F9)
+                }
+                val brdBd = when (res.crossBorderState) {
+                    GridCrossBorderState.EXPORTING -> GreenSuccess
+                    GridCrossBorderState.IMPORTING -> SysBlue
+                    GridCrossBorderState.ISOLATED -> RedAlert
+                    GridCrossBorderState.BALANCED -> SysSlate
+                }
+                sysBox(brdX, midY, brdW, midH, brdFill, brdBd, 2.5f, 10f)
+                sysText("ENTSO-E 400kV", brdX + brdW / 2f, midY + midH * 0.27f, NavyPrimary, 12.5f)
+                sysText("RO·GR·TR·RS·MK", brdX + brdW / 2f, midY + midH * 0.50f, SysSlate, 11f, bold = false)
+                val brdTxt = when (res.crossBorderState) {
+                    GridCrossBorderState.EXPORTING -> "ИЗНОС ${"%.0f".format(res.netCrossBorderMw)} MW"
+                    GridCrossBorderState.IMPORTING -> "ВНОС ${"%.0f".format(-res.netCrossBorderMw)} MW"
+                    GridCrossBorderState.ISOLATED -> "ОСТРОВ (0 MW)"
+                    GridCrossBorderState.BALANCED -> "БАЛАНС 0 MW"
+                }
+                sysText(brdTxt, brdX + brdW / 2f, midY + midH * 0.80f, brdBd, 12.5f)
+
+                // Bidirectional link ESO <-> ENTSO-E
+                drawLine(brdBd, Offset(esoX + esoW, linkY), Offset(brdX, linkY), 4f)
+                if (res.crossBorderState == GridCrossBorderState.EXPORTING) {
+                    sysFlowDots(Offset(esoX + esoW, linkY), Offset(brdX, linkY), phase, GreenSuccess, 2)
+                } else if (res.crossBorderState == GridCrossBorderState.IMPORTING) {
+                    sysFlowDots(Offset(brdX, linkY), Offset(esoX + esoW, linkY), phase, SysBlue, 2)
+                }
+
+                // ---- ROW 3: 4-STAGE SUBSTATION VOLTAGE STEP-DOWN CASCADE (400 -> 110 -> 20 -> 0.4 kV -> HOME 230 V) ----
+                val subY = h * 0.72f
+                val subH = h * 0.20f
+                val subGap = w * 0.03f
+                val subW = (w - w * 0.04f - subGap * 3f) / 4f
+                val stages = listOf(
+                    Triple("Подст. ЕСО", "400→110 kV", Color(0xFFEDE9FE) to SysPurple),
+                    Triple("Подст. ЕРП", "110→20 kV", Color(0xFFDBEAFE) to SysBlue),
+                    Triple("Трафопост", "20→0,4 kV", Color(0xFFFEF3C7) to OrangeWarm),
+                    Triple("Твоят дом", "400 / 230 V", Color(0xFFDCFCE7) to GreenSuccess)
+                )
+
+                // Feed line from ESO 400 kV Backbone down into Stage 1 (400 -> 110 kV Substation)
+                val s0Cx = w * 0.02f + subW / 2f
+                drawLine(SysPurple, Offset(w * 0.50f, midY + midH), Offset(w * 0.50f, h * 0.67f), 4f)
+                drawLine(SysPurple, Offset(w * 0.50f, h * 0.67f), Offset(s0Cx, h * 0.67f), 4f)
+                drawLine(SysPurple, Offset(s0Cx, h * 0.67f), Offset(s0Cx, subY), 4f)
+                sysFlowDots(Offset(w * 0.50f, h * 0.67f), Offset(s0Cx, h * 0.67f), phase, SysPurple, 3)
+
+                stages.forEachIndexed { idx, (title, volt, cols) ->
+                    val sx = w * 0.02f + idx * (subW + subGap)
+                    sysBox(sx, subY, subW, subH, cols.first, cols.second, 2.3f, 9f)
+                    sysText(title, sx + subW / 2f, subY + subH * 0.36f, NavyPrimary, 12.5f)
+                    sysText(volt, sx + subW / 2f, subY + subH * 0.74f, cols.second, 13f)
+                    if (idx < 3) {
+                        val arrowStart = Offset(sx + subW, subY + subH / 2f)
+                        val arrowEnd = Offset(sx + subW + subGap, subY + subH / 2f)
+                        drawLine(cols.second, arrowStart, arrowEnd, 4f, cap = StrokeCap.Round)
+                        sysFlowDots(arrowStart, arrowEnd, phase, cols.second, 1)
+                    }
+                }
+
+                sysText(
+                    "Понижаващи подстанции: 400 kV (пренос) → 110 kV → 20 kV (ЕРП) → 400/230 V (апартамент)",
+                    w * 0.50f, h * 0.97f, NavyPrimary, 12f
+                )
+            }
+
+            // Live Telemetry Banner
+            Surface(color = if (res.isAlert) RedAlert else NavyPrimary, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(res.statusText, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "Ген: ${"%.0f".format(res.totalGenerationMw)} MW (ВЕИ ${"%.0f".format(res.renewableSharePct)} %)  |  Загуби ~${"%.0f".format(res.gridLossesMw)} MW  |  Товар: ${"%.0f".format(res.nationalLoadMw)} MW",
+                        color = GoldAccent,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+
+            // Interactive Power Plant & Load Sliders (2-column compact layout)
+            Text("Диспечерски пулт (ЦДУ на ЕСО) — регулирай централите и товара:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("АЕЦ Козлодуй: ${"%.0f".format(nuclearMw)} MW", style = MaterialTheme.typography.labelMedium, color = SysPurple)
+                    Slider(value = nuclearMw, onValueChange = { nuclearMw = it; activePreset = -1 }, valueRange = 0f..2000f)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ТЕЦ (въгл./газ): ${"%.0f".format(thermalMw)} MW", style = MaterialTheme.typography.labelMedium, color = SysBrown)
+                    Slider(value = thermalMw, onValueChange = { thermalMw = it; activePreset = -1 }, valueRange = 0f..2600f)
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ФЕЦ Соларни: ${"%.0f".format(solarMw)} MW", style = MaterialTheme.typography.labelMedium, color = OrangeWarm)
+                    Slider(
+                        value = solarMw, onValueChange = { solarMw = it; activePreset = -1 }, valueRange = 0f..3800f,
+                        colors = SliderDefaults.colors(thumbColor = OrangeWarm, activeTrackColor = OrangeWarm)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ВяЕЦ Вятърни: ${"%.0f".format(windMw)} MW", style = MaterialTheme.typography.labelMedium, color = Color(0xFF0F766E))
+                    Slider(value = windMw, onValueChange = { windMw = it; activePreset = -1 }, valueRange = 0f..700f)
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ВЕЦ Хидро: ${"%.0f".format(hydroMw)} MW", style = MaterialTheme.typography.labelMedium, color = SysBlue)
+                    Slider(value = hydroMw, onValueChange = { hydroMw = it; activePreset = -1 }, valueRange = 0f..1200f)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Потребление БГ: ${"%.0f".format(loadMw)} MW", style = MaterialTheme.typography.labelMedium, color = RedAlert)
+                    Slider(
+                        value = loadMw, onValueChange = { loadMw = it; activePreset = -1 }, valueRange = 2800f..7200f,
+                        colors = SliderDefaults.colors(thumbColor = RedAlert, activeTrackColor = RedAlert)
+                    )
+                }
+            }
+
+            // Storage (BESS + Chaira) & Cross-Border (ENTSO-E) toggles
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "Батерии BESS + ПАВЕЦ „Чаира“ (съхранение ±1 000 MW)",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(checked = storageEnabled, onCheckedChange = { storageEnabled = it; activePreset = -1 })
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (!interconnectorsEnabled) Color(0xFFFEE2E2) else MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    if (interconnectorsEnabled) "ENTSO-E 400 kV Внос / Износ (RO · GR · TR · RS · MK): ВКЛ"
+                    else "ОСТРОВЕН РЕЖИМ (без Внос/Износ — виж честотата f!)",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (!interconnectorsEnabled) RedAlert else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(checked = interconnectorsEnabled, onCheckedChange = { interconnectorsEnabled = it; activePreset = -1 })
+            }
+
+            SubsystemInspectorView(RealSystemSchemasEngine.bulgariaGridSubsystems)
+            SystemCableTableView("Нива на напрежение, подстанции и далекопроводи в България:", res.cableTable)
+        }
+    }
+
+    Spacer(Modifier.height(12.dp))
+    BulgariaPowerGridMapCard(sim = res)
     }
 }

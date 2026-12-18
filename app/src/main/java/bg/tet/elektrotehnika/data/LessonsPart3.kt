@@ -815,10 +815,10 @@ val lessonsPart3 = listOf(
     )
 )
 
-// LESSON 32 (FINAL EXAM)
+// LESSON 33 (FINAL EXAM)
 val finalExamLesson = Lesson(
         id = "l24_mod10_exam_prep",
-        index = 32,
+        index = 33,
         moduleId = "mod10",
         moduleBadge = "Модул 10",
         title = "Изходен изпит — финална проверка 0 → 100 %",

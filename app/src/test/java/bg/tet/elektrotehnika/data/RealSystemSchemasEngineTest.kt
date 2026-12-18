@@ -130,4 +130,122 @@ class RealSystemSchemasEngineTest {
         assertEquals(0.0, fault.hvBatteryCurrentAmp, 1e-6)
         assertTrue(fault.lv12vCurrentAmp > 0.0)
     }
+
+    @Test
+    fun bulgariaGridMiddaySurplusChargesBessAndExports() {
+        val res = RealSystemSchemasEngine.simulateBulgariaGrid(
+            nuclearMw = 2000.0,
+            thermalMw = 700.0,
+            hydroMw = 300.0,
+            solarMw = 3000.0,
+            windMw = 400.0,
+            nationalLoadMw = 4200.0,
+            storageEnabled = true,
+            interconnectorsEnabled = true
+        )
+        assertEquals(GridStorageState.CHARGING, res.storageState)
+        assertTrue(res.storageMw < 0.0)
+        assertEquals(GridCrossBorderState.EXPORTING, res.crossBorderState)
+        assertTrue(res.netCrossBorderMw > 0.0)
+        assertEquals(50.0, res.frequencyHz, 0.06)
+        assertFalse(res.isAlert)
+    }
+
+    @Test
+    fun bulgariaGridWinterPeakImportsAndIslandDeficitDropsFrequency() {
+        val peak = RealSystemSchemasEngine.simulateBulgariaGrid(
+            nuclearMw = 2000.0,
+            thermalMw = 2200.0,
+            hydroMw = 800.0,
+            solarMw = 0.0,
+            windMw = 200.0,
+            nationalLoadMw = 6600.0,
+            storageEnabled = true,
+            interconnectorsEnabled = true
+        )
+        assertEquals(GridStorageState.DISCHARGING, peak.storageState)
+        assertTrue(peak.storageMw > 0.0)
+        assertEquals(GridCrossBorderState.IMPORTING, peak.crossBorderState)
+        assertTrue(peak.netCrossBorderMw < 0.0)
+
+        val islandFault = RealSystemSchemasEngine.simulateBulgariaGrid(
+            nuclearMw = 1000.0,
+            thermalMw = 1500.0,
+            hydroMw = 400.0,
+            solarMw = 0.0,
+            windMw = 150.0,
+            nationalLoadMw = 5200.0,
+            storageEnabled = false,
+            interconnectorsEnabled = false
+        )
+        assertEquals(GridCrossBorderState.ISOLATED, islandFault.crossBorderState)
+        assertTrue(islandFault.frequencyHz < 49.0)
+        assertTrue(islandFault.isAlert)
+    }
+
+    @Test
+    fun bulgariaMapNodesHaveUniqueIdsAndValidBulgariaCoordinates() {
+        val nodes = BulgariaGridFlowEngine.famousNodes
+        assertEquals(14, nodes.size)
+        assertEquals(14, nodes.map { it.id }.toSet().size)
+        nodes.forEach { node ->
+            assertTrue("${node.id} lat=${node.lat} out of Bulgaria bounds", node.lat in 41.23..44.22)
+            assertTrue("${node.id} lon=${node.lon} out of Bulgaria bounds", node.lon in 22.35..28.61)
+        }
+    }
+
+    @Test
+    fun powerFlowNormalStaysWithinThermalLimitsAndN1ReroutesPower() {
+        val baseSim = RealSystemSchemasEngine.simulateBulgariaGrid(
+            nuclearMw = 2000.0,
+            thermalMw = 1100.0,
+            hydroMw = 300.0,
+            solarMw = 800.0,
+            windMw = 250.0,
+            nationalLoadMw = 4500.0,
+            storageEnabled = true,
+            interconnectorsEnabled = true
+        )
+        val normal = BulgariaGridFlowEngine.solveBulgariaPowerFlow(sim = baseSim)
+        assertTrue("Normal grid should have zero overloaded lines", normal.overloadedLines.isEmpty())
+
+        val kozTsaBefore = abs(normal.lineFlows.first { it.line.id == "l_koz_tsa" }.flowMw)
+        val n1 = BulgariaGridFlowEngine.solveBulgariaPowerFlow(
+            sim = baseSim,
+            trippedLines = setOf("l_koz_sof")
+        )
+        val trippedLine = n1.lineFlows.first { it.line.id == "l_koz_sof" }
+        assertEquals(LineLoadStatus.TRIPPED, trippedLine.status)
+        assertEquals(0.0, trippedLine.flowMw, 1e-6)
+        val kozTsaAfter = abs(n1.lineFlows.first { it.line.id == "l_koz_tsa" }.flowMw)
+        assertTrue("Tripping Kozloduy-Sofia must reroute more power through Kozloduy-Tsarevets", kozTsaAfter > kozTsaBefore + 200.0)
+    }
+
+    @Test
+    fun powerFlowSolarBoomCausesCongestionAndKozloduyTripTriggersStorageAndImport() {
+        val sunnySim = RealSystemSchemasEngine.simulateBulgariaGrid(
+            nuclearMw = 2000.0,
+            thermalMw = 700.0,
+            hydroMw = 300.0,
+            solarMw = 2800.0,
+            windMw = 350.0,
+            nationalLoadMw = 4200.0,
+            storageEnabled = true,
+            interconnectorsEnabled = true
+        )
+        val solarBoom = BulgariaGridFlowEngine.solveBulgariaPowerFlow(
+            sim = sunnySim,
+            nodeMultipliers = mapOf("karadzhalovo" to 2.0, "verila" to 1.8)
+        )
+        assertTrue("200% solar boom should trigger thermal congestion on collector lines", solarBoom.overloadedLines.isNotEmpty())
+        assertTrue(solarBoom.isEmergency)
+
+        val kozTrip = BulgariaGridFlowEngine.solveBulgariaPowerFlow(
+            sim = sunnySim.copy(solarMw = 0.0, nationalLoadMw = 5200.0),
+            trippedNodes = setOf("kozloduy")
+        )
+        assertEquals(0.0, kozTrip.nodeLiveGenMw["kozloduy"] ?: -1.0, 1e-6)
+        assertTrue("BESS + Chaira should discharge when Kozloduy trips", kozTrip.storageDispatchMw > 500.0)
+        assertTrue("Bulgaria should switch to import when Kozloduy trips at high load", kozTrip.netExportMw < -500.0)
+    }
 }

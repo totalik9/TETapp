@@ -7,7 +7,8 @@ import kotlin.math.sqrt
 enum class FullSystemSchemaKind(val label: String, val shortLabel: String) {
     APARTMENT("Цял апартамент (230 V)", "Апартамент"),
     GASOLINE_CAR("Бензинов автомобил (12 V)", "Бенз. кола"),
-    ELECTRIC_CAR("Електромобил EV (400/800 V)", "Електромобил")
+    ELECTRIC_CAR("Електромобил EV (400/800 V)", "Електромобил"),
+    BULGARIA_GRID("Ел. мрежа България (ЕСО 400 kV)", "Ел. мрежа БГ")
 }
 
 data class SchemaSubsystemNote(
@@ -112,6 +113,36 @@ data class ElectricCarSimResult(
     val contactorsClosed: Boolean,
     val hvilOrImdFault: Boolean,
     val chargeTime10to80Min: Double?,
+    val cableTable: List<CableSpecLine>,
+    val statusText: String,
+    val isAlert: Boolean
+)
+
+// ============================================================================
+// 4. ENTIRE BULGARIA NATIONAL POWER GRID ENGINE (ЕСО 400/220/110/20/0.4 kV)
+// ============================================================================
+
+enum class GridStorageState { CHARGING, DISCHARGING, IDLE }
+enum class GridCrossBorderState { EXPORTING, IMPORTING, BALANCED, ISOLATED }
+
+data class BulgariaGridSimResult(
+    val nuclearMw: Double,
+    val thermalMw: Double,
+    val hydroMw: Double,
+    val solarMw: Double,
+    val windMw: Double,
+    val totalGenerationMw: Double,
+    val renewableSharePct: Double,
+    val nationalLoadMw: Double,
+    val gridLossesMw: Double,
+    val storageMw: Double, // >0 = discharging into grid, <0 = charging BESS + PSHPP Chaira
+    val storageState: GridStorageState,
+    val netCrossBorderMw: Double, // >0 = EXPORT to neighbors, <0 = IMPORT from neighbors
+    val crossBorderState: GridCrossBorderState,
+    val frequencyHz: Double,
+    val lineCurrent400kVAmp: Double, // equivalent 3-phase current for 1 000 MW at 400 kV vs 20 kV
+    val substationStepCurrent20kVAmp: Double, // current for 20 MW city substation at 20 kV
+    val residualImbalanceMw: Double,
     val cableTable: List<CableSpecLine>,
     val statusText: String,
     val isAlert: Boolean
@@ -587,6 +618,175 @@ object RealSystemSchemasEngine {
                 "Червен (+12 V) · Маса шаси (−) · Усукани двойки CAN",
                 "12 V ножови бушони (ISO 8820) — без 12 V HV системата НЕ пали!"
             )
+        )
+    }
+
+    // ---------- 4. BULGARIA NATIONAL POWER GRID (ЕСО / ЕРП / ENTSO-E) ----------
+
+    val bulgariaGridSubsystems: List<SchemaSubsystemNote> = listOf(
+        SchemaSubsystemNote(
+            "bg_gen",
+            "Електроцентрали (АЕЦ · ТЕЦ · ВЕЦ · ФЕЦ · ВяЕЦ)",
+            "АЕЦ 2 000 MW (база) · ТЕЦ (регулируема) · ФЕЦ (ден) · ВяЕЦ (Добруджа) · ВЕЦ (резерв)",
+            "АЕЦ „Козлодуй“ (2×1 000 MW) дава стабилна базова енергия 24/7 (24 kV → 400 kV). ТЕЦ (Марица Изток и др.) и ВЕЦ поемат вечерните и зимните пикове. Соларните централи (ФЕЦ, над 3 500 MW инсталирани) произвеждат бурно по обяд, а вятърните (ВяЕЦ в Североизточна БГ, ~700 MW) допълват при ветровито време."
+        ),
+        SchemaSubsystemNote(
+            "bg_substations",
+            "Подстанции (400 → 110 → 20 → 0,4 kV)",
+            "Повишаване за пренос (400 kV) → 3 стъпала на понижаване до 230 V в контакта!",
+            "За да не изгори енергията в кабелите (P_заг = 3·I²·R), блоковите трансформатори при централите ВДИГАТ напрежението до 400 kV! После 3 нива подстанции го понижават: (1) Системна подстанция ЕСО 400→110 kV (автотрансформатори 250 MVA); (2) Разпределителна подстанция ЕРП 110→20 kV; (3) Квартален трафопост 20 kV → 400/230 V за дома!"
+        ),
+        SchemaSubsystemNote(
+            "bg_storage",
+            "Съхранение: Батерии BESS + ПАВЕЦ „Чаира“",
+            "Поглъщат евтин обеден соларен излишък → отдават вечерния пик + 50,00 Hz контрол!",
+            "Електричеството трябва да се ползва в секундата, в която е произведено — освен ако не се съхрани! Мегаватовите LiFePO₄ батерийни паркове (BESS, 100–500+ MW) реагират за под 1 секунда за стабилизиране на 50,00 Hz и прехвърлят обедното слънце към 19:00 ч. ПАВЕЦ „Чаира“ (~864 MW) е гигантска водна батерия: при излишък помпи вода нагоре, а в пика пуска турбините!"
+        ),
+        SchemaSubsystemNote(
+            "bg_border",
+            "Внос и Износ (ENTSO-E 400 kV връзки)",
+            "Синхронни 400 kV коридори с Румъния, Гърция, Турция, Сърбия и С. Македония",
+            "България е част от общата европейска синхронна зона ENTSO-E (всички генератори от Лисабон до София и Истанбул се въртят в синхрон на 50,00 Hz!). По 400 kV далекопроводи (Козлодуй–Цънцърени RO, Марица Изток–Неа Санта GR, Марица Изток–Хамитабат TR, София Запад–Ниш RS, Червена могила–Щип MK) изнасяме излишъка (особено по обяд/лятото) и внасяме при зимен пик или ремонт на блок!"
+        ),
+        SchemaSubsystemNote(
+            "bg_freq",
+            "Честота 50,00 Hz и диспечиране (ЕСО ЦДУ)",
+            "Производство = Потребление ВСЯКА СЕКУНДА · Под 49,0 Hz сработва АЧР!",
+            "Централното диспечерско управление (ЦДУ) на ЕСО следи честотата 50,00 Hz на живо. При недостиг турбините се забавят и честотата пада (< 49,95 Hz → пускат се BESS/ВЕЦ/внос); при излишък се ускоряват (> 50,05 Hz → зареждат се BESS/ПАВЕЦ/износ или се ограничават ФЕЦ). При срив под 49,0 Hz автоматиката АЧР изключва сектори, за да спаси страната от пълен блекaут!"
+        )
+    )
+
+    fun simulateBulgariaGrid(
+        nuclearMw: Double,             // АЕЦ Козлодуй: 0..2000 MW
+        thermalMw: Double,             // ТЕЦ Марица Изток / др.: 0..2600 MW
+        hydroMw: Double,               // ВЕЦ: 0..1200 MW
+        solarMw: Double,               // ФЕЦ: 0..3800 MW
+        windMw: Double,                // ВяЕЦ: 0..700 MW
+        nationalLoadMw: Double,        // Потребление България: 2800..7200 MW
+        storageEnabled: Boolean,       // BESS LiFePO4 + ПАВЕЦ Чаира (~1200 MW макс)
+        interconnectorsEnabled: Boolean // 400 kV ENTSO-E Внос/Износ (RO/GR/TR/RS/MK, ~2200 MW)
+    ): BulgariaGridSimResult {
+        val totalGen = nuclearMw + thermalMw + hydroMw + solarMw + windMw
+        val renewableGen = hydroMw + solarMw + windMw
+        val renShare = if (totalGen > 1.0) (renewableGen / totalGen) * 100.0 else 0.0
+
+        // National transmission & distribution technical losses (~6.5% of national load)
+        val lossesMw = nationalLoadMw * 0.065
+        val totalDemandWithLosses = nationalLoadMw + lossesMw
+
+        // Raw power balance before storage & cross-border (>0 = surplus, <0 = deficit)
+        val rawBalance = totalGen - totalDemandWithLosses
+
+        // 1. Storage (BESS + PSHPP Chaira) responds first (up to 1000 MW charge / 1200 MW discharge)
+        var storageMw = 0.0 // >0 discharging into grid, <0 charging from grid
+        var remaining = rawBalance
+        if (storageEnabled) {
+            if (remaining > 40.0) {
+                val chargeMw = remaining.coerceAtMost(1000.0)
+                storageMw = -chargeMw
+                remaining -= chargeMw
+            } else if (remaining < -40.0) {
+                val dischargeMw = (-remaining).coerceAtMost(1200.0)
+                storageMw = dischargeMw
+                remaining += dischargeMw
+            }
+        }
+        val storageState = when {
+            storageMw < -10.0 -> GridStorageState.CHARGING
+            storageMw > 10.0 -> GridStorageState.DISCHARGING
+            else -> GridStorageState.IDLE
+        }
+
+        // 2. ENTSO-E Cross-border 400 kV interconnectors (export surplus / import deficit up to 2200 MW)
+        var crossBorderMw = 0.0 // >0 export, <0 import
+        if (interconnectorsEnabled) {
+            crossBorderMw = remaining.coerceIn(-2200.0, 2200.0)
+            remaining -= crossBorderMw
+        }
+        val borderState = when {
+            !interconnectorsEnabled -> GridCrossBorderState.ISOLATED
+            crossBorderMw > 25.0 -> GridCrossBorderState.EXPORTING
+            crossBorderMw < -25.0 -> GridCrossBorderState.IMPORTING
+            else -> GridCrossBorderState.BALANCED
+        }
+
+        // 3. Grid Frequency 50.00 Hz (stiff when synchronized to ENTSO-E, sensitive in island mode!)
+        val freqHz = if (interconnectorsEnabled && abs(remaining) < 5.0) {
+            (50.00 + (rawBalance / 150_000.0)).coerceIn(49.95, 50.05)
+        } else {
+            // Island mode or saturated interconnectors: strong frequency swing!
+            (50.00 + (remaining / 1200.0)).coerceIn(47.50, 52.00)
+        }
+
+        val isAlert = freqHz < 49.50 || freqHz > 50.50 || abs(remaining) > 150.0
+
+        // Real 3-phase current comparison: national load on 400 kV backbone vs 20 MW city feeder at 20 kV
+        val i400kV = (nationalLoadMw * 1_000_000.0) / (sqrt(3.0) * 400_000.0 * 0.95)
+        val i20kVCity = (20_000_000.0) / (sqrt(3.0) * 20_000.0 * 0.95)
+
+        val status = when {
+            freqHz < 49.00 -> "КРИТИЧНО — ЧЕСТОТА ${"%.2f".format(freqHz)} Hz! Огромен недостиг (${"%.0f".format(-remaining)} MW) в островен режим → задейства се АЧР (принудително изключване на товари против блекaут)!"
+            freqHz > 50.50 -> "ПРЕНАТОВАРЕНА ЧЕСТОТА ${"%.2f".format(freqHz)} Hz! Огромен излишък (${"%.0f".format(remaining)} MW) без износ/батерии → ЕСО принудително ограничава ФЕЦ/ВяЕЦ!"
+            isAlert -> "ДИСБАЛАНС ${"%.0f".format(remaining)} MW (${"%.2f".format(freqHz)} Hz)! Включи BESS/ПАВЕЦ или ENTSO-E междусистемните линии!"
+            borderState == GridCrossBorderState.EXPORTING -> "България ИЗНАСЯ ${"%.0f".format(crossBorderMw)} MW по 400 kV към съседите (GR/TR/RS/RO/MK) · ВЕИ дял ${"%.0f".format(renShare)} % · f = ${"%.2f".format(freqHz)} Hz!"
+            borderState == GridCrossBorderState.IMPORTING -> "България ВНАСЯ ${"%.0f".format(-crossBorderMw)} MW от ENTSO-E, за да покрие товара (${"%.0f".format(nationalLoadMw)} MW) · f = ${"%.2f".format(freqHz)} Hz!"
+            else -> "Перфектен национален баланс (${"%.0f".format(nationalLoadMw)} MW · f = ${"%.2f".format(freqHz)} Hz) · ВЕИ дял ${"%.0f".format(renShare)} %!"
+        }
+
+        val table = listOf(
+            CableSpecLine(
+                "Ниво 1: Преносна мрежа 400 kV (ЕСО ЕАД + Внос/Износ ENTSO-E)",
+                "Въздушни далекопроводи 2× или 3× АС-400/500 mm² на фаза",
+                "Високи стоманорешетъчни стълбове · фази L1–L2–L3 + мълниезащитни въжета",
+                "SF₆ прекъсвачи 400 kV, дистанционна и диференциална релейна защита"
+            ),
+            CableSpecLine(
+                "Ниво 2: Регионална ВН мрежа 220 kV / 110 kV (ЕСО)",
+                "Алуминиево-стоманени проводници АС-185 / 240 / 300 mm²",
+                "Системни подстанции 400→110 kV (автотрансформатори 250 MVA)",
+                "Прекъсвачи 110 kV, катодни отводители, АПВ (автоматично повторно включване)"
+            ),
+            CableSpecLine(
+                "Ниво 3: Разпределителна СрН мрежа 20 kV (ЕРП: Електрохолд / ЕВН / Енерго-Про)",
+                "Градски XLPE кабели 3×185/240 mm² (под земя) или въздушни АС-70/95",
+                "Подстанции 110→20 kV (трансформатори 25–40 MVA) до кварталите",
+                "Вакуумни прекъсвачи 20 kV, земна защита, разединители"
+            ),
+            CableSpecLine(
+                "Ниво 4: Квартален трафопост 20 kV → 0,4 kV (400 V / 230 V НН)",
+                "Трансформатор 250–1 000 kVA (Δ/Yn) → кабели НН 4×150/240 mm² до блоковете",
+                "L1 кафяв · L2 черен · L3 сив · PEN/N син · PE заземяване ≤ 4 Ω",
+                "Стопяеми NH предпазители 250–630 A в ГРТ → 3×10 mm² към апартамента!"
+            ),
+            CableSpecLine(
+                "Съхранение на енергия: BESS (Батерии LiFePO₄) и ПАВЕЦ „Чаира“",
+                "Контейнерни батерии 1 500 V DC → инвертори PCS → трафо 20/110 kV",
+                "Двупосочен поток: Зареждане при соларен пик ↔ Отдаване вечерта",
+                "BMS + FCR честотна реакция (< 1 s) + пожарогасене и HV разединители"
+            )
+        )
+
+        return BulgariaGridSimResult(
+            nuclearMw = nuclearMw,
+            thermalMw = thermalMw,
+            hydroMw = hydroMw,
+            solarMw = solarMw,
+            windMw = windMw,
+            totalGenerationMw = totalGen,
+            renewableSharePct = renShare,
+            nationalLoadMw = nationalLoadMw,
+            gridLossesMw = lossesMw,
+            storageMw = storageMw,
+            storageState = storageState,
+            netCrossBorderMw = crossBorderMw,
+            crossBorderState = borderState,
+            frequencyHz = freqHz,
+            lineCurrent400kVAmp = i400kV,
+            substationStepCurrent20kVAmp = i20kVCity,
+            residualImbalanceMw = remaining,
+            cableTable = table,
+            statusText = status,
+            isAlert = isAlert
         )
     }
 }

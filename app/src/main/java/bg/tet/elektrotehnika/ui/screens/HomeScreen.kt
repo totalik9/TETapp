@@ -382,12 +382,12 @@ fun HomeScreen(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Цялостни схеми: Апартамент · Бенз. кола · EV",
+                            "Цялостни схеми: Апартамент · Кола · EV · БГ Мрежа",
                             style = MaterialTheme.typography.titleMedium,
                             color = Color(0xFF134E4A)
                         )
                         Text(
-                            "Пълно окабеляване на апартамент (230 V), бензинов автомобил (12 V/ECU/CAN) и електромобил (400/800 V)",
+                            "Апартамент (230 V), бензинова кола (12 V), EV (400/800 V) и цялата 400 kV ел. мрежа на България (ЕСО)",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFF115E59)
                         )

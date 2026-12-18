@@ -80,6 +80,7 @@ import bg.tet.elektrotehnika.ui.components.AmpereForceSandboxCard
 import bg.tet.elektrotehnika.ui.components.AnimatedGifCard
 import bg.tet.elektrotehnika.ui.components.ApartmentWiringSimulatorCard
 import bg.tet.elektrotehnika.ui.components.AtomsMoleculesSlideDeck
+import bg.tet.elektrotehnika.ui.components.BulgariaPowerGridSimulatorCard
 import bg.tet.elektrotehnika.ui.components.ConductorsCurrentSlideDeck
 import bg.tet.elektrotehnika.ui.components.ElectricCarWiringSimulatorCard
 import bg.tet.elektrotehnika.ui.components.ElectricalValuesSlideDeck
@@ -405,6 +406,9 @@ fun LessonScreen(
                 }
                 "l27_electric_car_schema" -> {
                     item(key = "schema_electric_car") { ElectricCarWiringSimulatorCard() }
+                }
+                "l28_bulgaria_grid_schema" -> {
+                    item(key = "schema_bulgaria_grid") { BulgariaPowerGridSimulatorCard() }
                 }
             }
 

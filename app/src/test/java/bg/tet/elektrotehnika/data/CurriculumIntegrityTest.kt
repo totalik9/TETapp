@@ -11,7 +11,7 @@ class CurriculumIntegrityTest {
     @Test
     fun lessonsAreSequentialWithUniqueIds() {
         val lessons = CurriculumRepository.lessons
-        assertEquals(32, lessons.size)
+        assertEquals(33, lessons.size)
         assertEquals(lessons.size, lessons.map { it.id }.toSet().size)
         lessons.forEachIndexed { idx, lesson ->
             assertEquals("Lesson ${lesson.id} index mismatch", idx + 1, lesson.index)
