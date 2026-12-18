@@ -35,6 +35,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,7 +48,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +69,7 @@ import bg.tet.elektrotehnika.ui.theme.OrangeWarm
 import bg.tet.elektrotehnika.ui.theme.RedAlert
 import bg.tet.elektrotehnika.ui.theme.RedSoft
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun TestsHubScreen(
@@ -163,9 +170,26 @@ fun ExamSimulatorScreen(
     onBack: () -> Unit
 ) {
     val exam: ExamVariant = CurriculumRepository.allExams.firstOrNull { it.id == examId } ?: return
-    val answers = remember(examId) { mutableStateMapOf<String, Int>() }
-    var submitted by remember(examId) { mutableStateOf(false) }
-    var remainingSec by remember(examId) { mutableIntStateOf(exam.durationMin * 60) }
+    val answersSaver = remember {
+        listSaver<SnapshotStateMap<String, Int>, String>(
+            save = { map -> map.entries.map { "${it.key}=${it.value}" } },
+            restore = { list ->
+                mutableStateMapOf<String, Int>().apply {
+                    list.forEach { item ->
+                        val parts = item.split("=")
+                        if (parts.size == 2) {
+                            parts[1].toIntOrNull()?.let { put(parts[0], it) }
+                        }
+                    }
+                }
+            }
+        )
+    }
+    val answers = rememberSaveable(examId, saver = answersSaver) { mutableStateMapOf<String, Int>() }
+    var submitted by rememberSaveable(examId) { mutableStateOf(false) }
+    var remainingSec by rememberSaveable(examId) { mutableIntStateOf(exam.durationMin * 60) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val letters = listOf("а)", "б)", "в)", "г)")
 
     LaunchedEffect(examId, submitted) {
@@ -186,6 +210,7 @@ fun ExamSimulatorScreen(
     val pct = (correctCount * 100) / exam.questions.size
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(exam.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) },
@@ -368,6 +393,9 @@ fun ExamSimulatorScreen(
                                 if (!ok) {
                                     TextButton(onClick = {
                                         store.addErrorEntry("${exam.title} · В.${idx + 1}", q.question.take(80), q.explanation)
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Добавено в Дневника на грешките!")
+                                        }
                                     }) {
                                         Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(3.dp))

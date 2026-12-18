@@ -12,8 +12,8 @@ android {
         applicationId = "bg.tet.elektrotehnika"
         minSdk = 35
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.5"
+        versionCode = 6
+        versionName = "1.6"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -61,4 +61,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.navigation:navigation-compose:2.8.4")
+
+    testImplementation("junit:junit:4.13.2")
 }

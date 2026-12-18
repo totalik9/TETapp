@@ -51,6 +51,7 @@ import bg.tet.elektrotehnika.data.FormulaTrianglesCatalog
 import bg.tet.elektrotehnika.data.StudyProgressStore
 import bg.tet.elektrotehnika.ui.components.AmpereForceSandboxCard
 import bg.tet.elektrotehnika.ui.components.BuildSimulatorCard
+import bg.tet.elektrotehnika.ui.components.FullSystemSchemasHubCard
 import bg.tet.elektrotehnika.ui.components.FuseAndCarSizingCard
 import bg.tet.elektrotehnika.ui.components.InteractiveFormulaTrianglesSection
 import bg.tet.elektrotehnika.ui.components.OhmPowerSandboxCard
@@ -73,7 +74,7 @@ fun ToolsScreen(
     onOpenLesson: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val toolTitles = listOf("Build Simulator", "Дом & Солар", "Триъгълници", "Симулатори", "Резистори", "Ом & Мощност", "AC / RLC", "Трифазен & Двигател", "LED резистор")
+    val toolTitles = listOf("Build Simulator", "Дом & Солар", "Цялостни схеми", "Триъгълници", "Симулатори", "Резистори", "Ом & Мощност", "AC / RLC", "Трифазен & Двигател", "LED резистор")
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -116,6 +117,11 @@ fun ToolsScreen(
             }
             2 -> {
                 item {
+                    FullSystemSchemasHubCard()
+                }
+            }
+            3 -> {
+                item {
                     InteractiveFormulaTrianglesSection(
                         triangles = FormulaTrianglesCatalog.allCoreTriangles,
                         pythagoreanTriangles = listOf(
@@ -125,7 +131,7 @@ fun ToolsScreen(
                     )
                 }
             }
-            3 -> {
+            4 -> {
                 item { OhmPowerSandboxCard() }
                 item { AmpereForceSandboxCard() }
                 item { RlcResonanceSandboxCard() }
@@ -135,10 +141,10 @@ fun ToolsScreen(
             else -> {
                 item {
                     when (selectedTool) {
-                        4 -> ResistorDecoderTool()
-                        5 -> OhmPowerTool()
-                        6 -> AcRlcTool()
-                        7 -> ThreePhaseMotorTool()
+                        5 -> ResistorDecoderTool()
+                        6 -> OhmPowerTool()
+                        7 -> AcRlcTool()
+                        8 -> ThreePhaseMotorTool()
                         else -> LedResistorTool()
                     }
                 }

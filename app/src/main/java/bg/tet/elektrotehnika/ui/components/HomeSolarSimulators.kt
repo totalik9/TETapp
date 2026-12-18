@@ -218,6 +218,7 @@ fun BoilerInstallationSimulatorCard(modifier: Modifier = Modifier) {
     var powerKw by remember { mutableFloatStateOf(2.0f) }
     var targetTemp by remember { mutableFloatStateOf(60f) }
     var waterTemp by remember { mutableFloatStateOf(32f) }
+    var thermostatOn by remember { mutableStateOf(true) }
     var cableLenM by remember { mutableFloatStateOf(12f) }
     var leakageFault by remember { mutableStateOf(false) }
 
@@ -226,17 +227,30 @@ fun BoilerInstallationSimulatorCard(modifier: Modifier = Modifier) {
         currentTempC = waterTemp.toDouble(),
         targetTempC = targetTemp.toDouble(),
         cableLengthM = cableLenM.toDouble(),
-        earthLeakageFault = leakageFault
+        earthLeakageFault = leakageFault,
+        thermostatActive = thermostatOn
     )
 
-    // Real-time simulated water heating / slow cooling loop
-    LaunchedEffect(res.heatingActive, powerKw, targetTemp, leakageFault) {
+    // Real-time simulated water heating / slow cooling loop with 2.5 °C thermostat hysteresis
+    LaunchedEffect(Unit) {
         while (true) {
             delay(350L)
-            if (res.heatingActive && waterTemp < targetTemp) {
+            if (leakageFault) {
+                if (waterTemp > 22f) {
+                    waterTemp = (waterTemp - 0.12f).coerceAtLeast(22f)
+                }
+            } else if (thermostatOn) {
                 waterTemp = (waterTemp + powerKw * 0.45f).coerceAtMost(targetTemp)
-            } else if (!res.heatingActive && waterTemp > 22f) {
-                waterTemp = (waterTemp - 0.12f).coerceAtLeast(22f)
+                if (waterTemp >= targetTemp) {
+                    thermostatOn = false
+                }
+            } else {
+                if (waterTemp > 22f) {
+                    waterTemp = (waterTemp - 0.12f).coerceAtLeast(22f)
+                }
+                if (waterTemp <= targetTemp - 2.5f) {
+                    thermostatOn = true
+                }
             }
         }
     }
@@ -374,7 +388,16 @@ fun BoilerInstallationSimulatorCard(modifier: Modifier = Modifier) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Slider(value = powerKw, onValueChange = { powerKw = it }, valueRange = 1.5f..3.5f, modifier = Modifier.weight(1f))
                 Slider(
-                    value = targetTemp, onValueChange = { targetTemp = it; if (waterTemp > it) waterTemp = it - 5f },
+                    value = targetTemp,
+                    onValueChange = {
+                        targetTemp = it
+                        if (waterTemp > it) {
+                            waterTemp = it - 5f
+                            thermostatOn = true
+                        } else if (waterTemp <= it - 2.5f) {
+                            thermostatOn = true
+                        }
+                    },
                     valueRange = 35f..75f, modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(thumbColor = OrangeWarm, activeTrackColor = OrangeWarm)
                 )

@@ -101,7 +101,8 @@ object RealWorldInstallationsEngine {
         currentTempC: Double,
         targetTempC: Double,
         cableLengthM: Double,
-        earthLeakageFault: Boolean
+        earthLeakageFault: Boolean,
+        thermostatActive: Boolean = currentTempC < targetTempC
     ): BoilerSimResult {
         val u = 230.0
         val powerW = powerKw * 1000.0
@@ -116,7 +117,7 @@ object RealWorldInstallationsEngine {
         val dropPct = (dropV / u) * 100.0
 
         val rcdTripped = earthLeakageFault
-        val heatingActive = !rcdTripped && currentTempC < targetTempC
+        val heatingActive = !rcdTripped && thermostatActive
         val activeCurrent = if (heatingActive) rawCurrent else 0.0
         val mcb = if (cableMm2 >= 4.0) "MCB B25 (25 A)" else "MCB B16 (16 A)"
 
@@ -215,9 +216,9 @@ object RealWorldInstallationsEngine {
             val maxI = maxOf(i1, i2, i3)
             val limit = 16.0
             val tripped = maxI > limit
-            // Loss over 15m of 2.5 mm^2 per loaded phase
+            // Loss over 15m of 2.5 mm^2 per loaded phase (0 W once breaker trips)
             val rPhase = RHO_CU * 15.0 / 2.5
-            val lossW = (i1 * i1 + i2 * i2 + i3 * i3) * rPhase
+            val lossW = if (tripped) 0.0 else (i1 * i1 + i2 * i2 + i3 * i3) * rPhase
 
             return OvenSimResult(
                 totalPowerKw = totalKw,
@@ -250,7 +251,7 @@ object RealWorldInstallationsEngine {
             }
             val tripped = iTotal > breakerLimit
             val rLine = RHO_CU * 30.0 / selectedCableMm2 // 15m two-wire = 30m
-            val lossW = iTotal * iTotal * rLine
+            val lossW = if (tripped) 0.0 else iTotal * iTotal * rLine
             val cableLbl = "3 × ${"%.1f".format(selectedCableMm2)} mm² твърд мед (СВТ)"
             val mcbLbl = "1P MCB C${breakerLimit.toInt()} (${breakerLimit.toInt()} A) + Твърда връзка (клеморед)"
 

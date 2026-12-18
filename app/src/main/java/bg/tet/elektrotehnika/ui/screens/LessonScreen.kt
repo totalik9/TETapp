@@ -78,10 +78,13 @@ import bg.tet.elektrotehnika.data.WorkedExample
 import bg.tet.elektrotehnika.ui.components.AirConditionerSimulatorCard
 import bg.tet.elektrotehnika.ui.components.AmpereForceSandboxCard
 import bg.tet.elektrotehnika.ui.components.AnimatedGifCard
+import bg.tet.elektrotehnika.ui.components.ApartmentWiringSimulatorCard
 import bg.tet.elektrotehnika.ui.components.AtomsMoleculesSlideDeck
 import bg.tet.elektrotehnika.ui.components.ConductorsCurrentSlideDeck
+import bg.tet.elektrotehnika.ui.components.ElectricCarWiringSimulatorCard
 import bg.tet.elektrotehnika.ui.components.ElectricalValuesSlideDeck
 import bg.tet.elektrotehnika.ui.components.FuseAndCarSizingCard
+import bg.tet.elektrotehnika.ui.components.GasolineCarWiringSimulatorCard
 import bg.tet.elektrotehnika.ui.components.IecSymbolsGallery
 import bg.tet.elektrotehnika.ui.components.InteractiveFormulaTrianglesSection
 import bg.tet.elektrotehnika.ui.components.OhmPowerSandboxCard
@@ -393,6 +396,15 @@ fun LessonScreen(
                 }
                 "l23c_relays_12v" -> {
                     item(key = "sandbox_relay_12v") { Relay12VInteractiveCard() }
+                }
+                "l25_apartment_schema" -> {
+                    item(key = "schema_apartment") { ApartmentWiringSimulatorCard() }
+                }
+                "l26_gasoline_car_schema" -> {
+                    item(key = "schema_gasoline_car") { GasolineCarWiringSimulatorCard() }
+                }
+                "l27_electric_car_schema" -> {
+                    item(key = "schema_electric_car") { ElectricCarWiringSimulatorCard() }
                 }
             }
 

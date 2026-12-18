@@ -116,7 +116,7 @@ fun IecSymbolsGallery(modifier: Modifier = Modifier) {
                                     item.name,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                    color = Color(0xFF0F172A),
+                                    color = if (isSel) MaterialTheme.colorScheme.onPrimaryContainer else Color(0xFF0F172A),
                                     textAlign = TextAlign.Center,
                                     maxLines = 1
                                 )

@@ -102,6 +102,10 @@ private fun TetAppRoot(store: StudyProgressStore) {
                             selectedToolTab = 1
                             selectedTab = 2
                         },
+                        onOpenFullSchemas = {
+                            selectedToolTab = 2
+                            selectedTab = 2
+                        },
                         modifier = Modifier.padding(innerPadding)
                     )
                     1 -> TestsHubScreen(

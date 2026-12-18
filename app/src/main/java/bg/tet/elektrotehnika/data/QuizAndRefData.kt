@@ -2,7 +2,7 @@ package bg.tet.elektrotehnika.data
 
 object CurriculumRepository {
     val modules: List<ModuleInfo> = curriculumModules
-    val lessons: List<Lesson> = lessonsPart1 + lessonsPart2 + lessonsPart3
+    val lessons: List<Lesson> = lessonsPart1 + lessonsPart2 + lessonsPart3 + lessonsPart4 + listOf(finalExamLesson)
 
     fun lessonById(id: String): Lesson? = lessons.firstOrNull { it.id == id }
     fun nextLesson(currentId: String): Lesson? {

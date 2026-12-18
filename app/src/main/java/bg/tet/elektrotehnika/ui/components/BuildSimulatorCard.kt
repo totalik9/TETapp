@@ -175,46 +175,65 @@ fun BuildSimulatorCard(
     }.distinctBy { it.title }
 
     fun applyQuickFix(action: String) {
-        when (action) {
-            "ADD_RESISTOR" -> {
-                if (slots.size < 6) {
-                    slots.add(ChainSlot("s${nextUid++}", ChainPartType.RESISTOR, value = 20.0))
+        when {
+            action.startsWith("ADD_RESISTOR") -> {
+                val requestedR = action.substringAfter(":", "20").toDoubleOrNull()?.coerceIn(5.0, 1000.0) ?: 20.0
+                val existingR = slots.indexOfFirst { it.type == ChainPartType.RESISTOR }
+                when {
+                    slots.size < 6 -> {
+                        slots.add(ChainSlot("s${nextUid++}", ChainPartType.RESISTOR, value = requestedR))
+                    }
+                    existingR >= 0 -> {
+                        val updated = (slots[existingR].value + requestedR).coerceIn(5.0, 1000.0)
+                        slots[existingR] = slots[existingR].copy(value = updated)
+                    }
+                    else -> {
+                        val replaceIdx = slots.indexOfLast { it.type != ChainPartType.FUSE }.takeIf { it >= 0 } ?: (slots.size - 1)
+                        slots[replaceIdx] = ChainSlot("s${nextUid++}", ChainPartType.RESISTOR, value = requestedR)
+                    }
                 }
             }
-            "ADD_LED_RESISTOR" -> {
+            action == "ADD_LED_RESISTOR" -> {
                 val ledCount = slots.count { it.type == ChainPartType.LED }.coerceAtLeast(1)
                 val recR = ((source.voltage - ledCount * 2.0) / 0.020).coerceIn(100.0, 1000.0)
                 val existingR = slots.indexOfFirst { it.type == ChainPartType.RESISTOR }
-                if (existingR >= 0) {
-                    slots[existingR] = slots[existingR].copy(value = recR)
-                } else if (slots.size < 6) {
-                    slots.add(ChainSlot("s${nextUid++}", ChainPartType.RESISTOR, value = recR))
+                when {
+                    existingR >= 0 -> {
+                        slots[existingR] = slots[existingR].copy(value = recR)
+                    }
+                    slots.size < 6 -> {
+                        slots.add(ChainSlot("s${nextUid++}", ChainPartType.RESISTOR, value = recR))
+                    }
+                    else -> {
+                        val replaceIdx = slots.indexOfLast { it.type != ChainPartType.LED }.takeIf { it >= 0 } ?: (slots.size - 1)
+                        slots[replaceIdx] = ChainSlot("s${nextUid++}", ChainPartType.RESISTOR, value = recR)
+                    }
                 }
             }
-            "CLOSE_SWITCH" -> {
+            action == "CLOSE_SWITCH" -> {
                 slots.indices.forEach { i ->
                     if (slots[i].type == ChainPartType.SWITCH) slots[i] = slots[i].copy(toggleState = true)
                 }
             }
-            "ENERGIZE_RELAY" -> {
+            action == "ENERGIZE_RELAY" -> {
                 slots.indices.forEach { i ->
                     if (slots[i].type == ChainPartType.RELAY_12V) slots[i] = slots[i].copy(toggleState = true)
                 }
             }
-            "FLIP_DIODE" -> {
+            action == "FLIP_DIODE" -> {
                 slots.indices.forEach { i ->
                     if (slots[i].type == ChainPartType.DIODE) slots[i] = slots[i].copy(toggleState = true)
                 }
             }
-            "SWAP_V_TO_A" -> {
+            action == "SWAP_V_TO_A" -> {
                 slots.indices.forEach { i ->
                     if (slots[i].type == ChainPartType.VOLTMETER_SERIES) {
                         slots[i] = ChainSlot("s${nextUid++}", ChainPartType.AMMETER)
                     }
                 }
             }
-            "SWITCH_TO_AC" -> source = PowerSourceType.MAINS_230V
-            "SWITCH_TO_12V" -> source = PowerSourceType.BATTERY_12V
+            action == "SWITCH_TO_AC" -> source = PowerSourceType.MAINS_230V
+            action == "SWITCH_TO_12V" -> source = PowerSourceType.BATTERY_12V
         }
     }
 
@@ -467,8 +486,9 @@ fun BuildSimulatorCard(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(slot.type.nameBg, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                         if (slot.type.unit.isNotBlank() && slot.type.maxValue > slot.type.minValue) {
+                                            val fmtVal = if (slot.type == ChainPartType.FUSE) "%.1f".format(slot.value) else "%.0f".format(slot.value)
                                             Text(
-                                                "Стойност: ${"%.0f".format(slot.value)} ${slot.type.unit}",
+                                                "Стойност: $fmtVal ${slot.type.unit}",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.primary
                                             )

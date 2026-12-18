@@ -119,7 +119,8 @@ fun OhmPowerSandboxCard(modifier: Modifier = Modifier) {
             withFrameNanos { now ->
                 if (lastNanos != 0L) {
                     val dt = (now - lastNanos) / 1_000_000_000f
-                    val speed = (current * 0.085f).coerceIn(0.03f, 0.9f)
+                    val liveCurrent = voltage / resistance
+                    val speed = (liveCurrent * 0.085f).coerceIn(0.03f, 0.9f)
                     phase = (phase + dt * speed) % 1f
                 }
                 lastNanos = now

@@ -1,8 +1,10 @@
 package bg.tet.elektrotehnika.data
 
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.sqrt
 
 enum class PowerSourceType(
     val id: String,
@@ -304,7 +306,7 @@ object CircuitSimulatorEngine {
                     lessonId = "l01c_intro_conductors",
                     lessonLabel = "Урок 3: Проводници и ток",
                     quickFixLabel = "Добави Резистор 10 Ω",
-                    quickFixAction = "ADD_RESISTOR"
+                    quickFixAction = "ADD_RESISTOR:10"
                 )
             )
             return CircuitSimulationResult(
@@ -535,6 +537,7 @@ object CircuitSimulatorEngine {
 
         val hasLed = slots.any { it.type == ChainPartType.LED }
         val hasLamp = slots.any { it.type == ChainPartType.LAMP }
+        val hasDiode = slots.any { it.type == ChainPartType.DIODE }
         val minFuseRating = slots.filter { it.type == ChainPartType.FUSE }.minOfOrNull { it.value }
 
         slots.forEach { slot ->
@@ -574,11 +577,16 @@ object CircuitSimulatorEngine {
 
         // Check short circuit (no meaningful load resistance/impedance)
         val isShortCircuit = loadR < 0.5 && kotlin.math.abs(netX) < 0.5 && !hasLed && !hasLamp
-        val effectiveU = if (source.isAc) source.voltage else max(0.0, source.voltage - forwardDropV)
+        val isHalfWaveAc = source.isAc && hasDiode
+        val effectiveU = when {
+            isHalfWaveAc -> max(0.0, source.voltage - forwardDropV) / sqrt(2.0)
+            source.isAc -> source.voltage
+            else -> max(0.0, source.voltage - forwardDropV)
+        }
         val rawCurrent = effectiveU / totalZ
         val rawPower = if (source.isAc) {
             val cosPhi = totalR / totalZ
-            source.voltage * rawCurrent * cosPhi
+            effectiveU * rawCurrent * cosPhi
         } else {
             source.voltage * rawCurrent
         }
@@ -619,6 +627,8 @@ object CircuitSimulatorEngine {
         // Fuse blown check
         val fuseBlown = minFuseRating != null && rawCurrent > minFuseRating
         if (fuseBlown) {
+            val safeTargetI = (minFuseRating!! * 0.7).coerceAtLeast(0.1)
+            val neededR = ceil((effectiveU / safeTargetI) - totalR).coerceIn(10.0, 1000.0).toInt()
             hints.add(
                 0,
                 RedHintBalloon(
@@ -629,8 +639,8 @@ object CircuitSimulatorEngine {
                     severity = HintSeverity.CRITICAL,
                     lessonId = "l23_safety_standards",
                     lessonLabel = "Урок 26: Безопасност и защити",
-                    quickFixLabel = "Добави Резистор 50 Ω",
-                    quickFixAction = "ADD_RESISTOR"
+                    quickFixLabel = "Добави Резистор $neededR Ω",
+                    quickFixAction = "ADD_RESISTOR:$neededR"
                 )
             )
             return CircuitSimulationResult(
@@ -652,6 +662,7 @@ object CircuitSimulatorEngine {
 
         // Short circuit check (when no fuse saved it)
         if (isShortCircuit) {
+            val safeR = if (source.isAc) 230 else 20
             hints.add(
                 0,
                 RedHintBalloon(
@@ -662,8 +673,8 @@ object CircuitSimulatorEngine {
                     severity = HintSeverity.CRITICAL,
                     lessonId = "l06_mod2_ohm_wire",
                     lessonLabel = "Урок 9: Закон на Ом и късо съединение",
-                    quickFixLabel = "Добави Резистор 20 Ω",
-                    quickFixAction = "ADD_RESISTOR"
+                    quickFixLabel = "Добави Резистор $safeR Ω",
+                    quickFixAction = "ADD_RESISTOR:$safeR"
                 )
             )
             return CircuitSimulationResult(
@@ -680,6 +691,21 @@ object CircuitSimulatorEngine {
                 ledBurned = false,
                 fuseBlown = false,
                 redHints = hints
+            )
+        }
+
+        // Half-wave rectification educational hint when Diode is used on AC
+        if (isHalfWaveAc) {
+            hints.add(
+                RedHintBalloon(
+                    id = "diode_on_ac",
+                    title = "Диод на AC: Еднопътно изправяне!",
+                    message = "Диодът пропуска само едната полувълна на 230 V AC (другата се спира). Ефективното напрежение пада до U/√2 ≈ ${"%.0f".format(effectiveU)} V, а мощността наполовина! За пълно DC изправяне се ползва мост на Грец (4 диода).",
+                    formula = "U_еф = U_AC / √2 ≈ ${"%.0f".format(effectiveU)} V  |  P ≈ P_AC / 2",
+                    severity = HintSeverity.WARNING,
+                    lessonId = "l21_mod8_harmonics",
+                    lessonLabel = "Урок 24: Изправители и хармоници"
+                )
             )
         }
 

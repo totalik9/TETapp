@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
@@ -69,6 +70,7 @@ fun HomeScreen(
     onStartDiagnostic: () -> Unit,
     onOpenBuildSimulator: () -> Unit,
     onOpenInstallations: () -> Unit,
+    onOpenFullSchemas: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -350,6 +352,50 @@ fun HomeScreen(
                         Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+
+        // Complete System Schemas quick-launch card (Apartment, Gasoline Car, Electric Car)
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenFullSchemas() },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFCCFBF1))
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0F766E)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.AccountTree, contentDescription = null, tint = Color.White)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Цялостни схеми: Апартамент · Бенз. кола · EV",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFF134E4A)
+                        )
+                        Text(
+                            "Пълно окабеляване на апартамент (230 V), бензинов автомобил (12 V/ECU/CAN) и електромобил (400/800 V)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF115E59)
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = Color(0xFF134E4A)
                     )
                 }
             }

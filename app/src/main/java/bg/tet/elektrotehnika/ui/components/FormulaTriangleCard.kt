@@ -253,7 +253,14 @@ fun FormulaTriangleCard(
         }
     }
 
+    fun isSolvable(slot: TriSlot): Boolean = when (slot) {
+        TriSlot.TOP -> !spec.top.isConstant
+        TriSlot.BOTTOM_LEFT -> !spec.bottomLeft.isConstant
+        TriSlot.BOTTOM_RIGHT -> !spec.bottomRight.isConstant
+    }
+
     fun selectSlot(newSlot: TriSlot) {
+        if (!isSolvable(newSlot)) return
         // Carry over the coherent values so switching never produces jarring jumps
         topVal = displayTop.coerceIn(spec.top.minVal, spec.top.maxVal)
         blVal = displayBl.coerceIn(spec.bottomLeft.minVal, spec.bottomLeft.maxVal)
@@ -262,12 +269,15 @@ fun FormulaTriangleCard(
     }
 
     fun cycleSlot() {
-        val next = when (activeSlot) {
-            TriSlot.TOP -> TriSlot.BOTTOM_LEFT
-            TriSlot.BOTTOM_LEFT -> TriSlot.BOTTOM_RIGHT
-            TriSlot.BOTTOM_RIGHT -> TriSlot.TOP
+        val order = listOf(TriSlot.TOP, TriSlot.BOTTOM_LEFT, TriSlot.BOTTOM_RIGHT)
+        val start = order.indexOf(activeSlot)
+        for (offset in 1..3) {
+            val candidate = order[(start + offset) % 3]
+            if (isSolvable(candidate)) {
+                selectSlot(candidate)
+                return
+            }
         }
-        selectSlot(next)
     }
 
     val topFill by animateColorAsState(
@@ -518,6 +528,7 @@ fun FormulaTriangleCard(
                     val isSelected = activeSlot == slot
                     FilterChip(
                         selected = isSelected,
+                        enabled = !v.isConstant,
                         onClick = { selectSlot(slot) },
                         label = {
                             Text(
